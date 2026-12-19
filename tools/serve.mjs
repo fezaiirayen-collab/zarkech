@@ -1,0 +1,41 @@
+// Petit serveur de fichiers statiques pour tester le site en local.
+// Usage : node tools/serve.mjs [dossier=site] [port=8080]
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary",
+  ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
+};
+
+export function serve(root, port, host = "127.0.0.1") {
+  root = path.resolve(root);
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      let file = path.join(root, p);
+      if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
+      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+      fs.readFile(file, (err, data) => {
+        if (err) {
+          const notFound = path.join(root, "404.html");
+          res.writeHead(404, { "Content-Type": TYPES[".html"] });
+          return res.end(fs.existsSync(notFound) ? fs.readFileSync(notFound) : "404");
+        }
+        res.writeHead(200, { "Content-Type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" });
+        res.end(data);
+      });
+    });
+    server.listen(port, host, () => resolve(server));
+  });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const root = process.argv[2] || "site";
+  const port = Number(process.argv[3]) || 8080;
+  serve(root, port, "0.0.0.0").then(() => console.log(`Zarkech : http://127.0.0.1:${port}/ (réseau local activé, dossier ${root})`));
+}

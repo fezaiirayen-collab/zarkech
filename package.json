@@ -1,0 +1,19 @@
+{
+  "name": "zarkech",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site Zarkech : verre imprimé en couleurs. Boutique, fiches produit en 2D, 3D, réalité augmentée et VR, application mobile (PWA) et administration.",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs site 8080",
+    "generate": "node tools/generate.mjs --gpu",
+    "check": "node tools/check.mjs",
+    "setup": "npm install && npx playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

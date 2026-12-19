@@ -1,0 +1,422 @@
+{
+  "version": 1,
+  "currency": "DT",
+  "categories": [
+    {
+      "id": "tables",
+      "name": "Tables en verre",
+      "short": "Tables",
+      "description": "Plateaux en verre imprimé pour le salon et la salle à manger. Le motif couvre tout le plateau, sans transparence."
+    },
+    {
+      "id": "douche",
+      "name": "Séparations de douche",
+      "short": "Douche",
+      "description": "Parois et portes de douche en verre imprimé : de la couleur dans la salle de bain, et de l'intimité."
+    },
+    {
+      "id": "portes",
+      "name": "Portes en verre",
+      "short": "Portes",
+      "description": "Portes battantes et coulissantes en verre imprimé pour l'intérieur de la maison."
+    },
+    {
+      "id": "tableaux",
+      "name": "Tableaux muraux en verre",
+      "short": "Tableaux",
+      "description": "Tableaux en verre imprimé, fixés au mur par des entretoises. Formats paysage, portrait, carré et triptyque."
+    },
+    {
+      "id": "echecs",
+      "name": "Échiquiers en verre",
+      "short": "Échiquiers",
+      "description": "Plateaux d'échecs en verre imprimé, seuls ou avec leurs 32 pièces en verre."
+    }
+  ],
+  "motifs": [
+    { "id": "marbre-carrare", "name": "Marbre de Carrare", "family": "Marbres", "colors": ["#f1efea", "#8b8b90"] },
+    { "id": "marbre-noir", "name": "Marbre noir", "family": "Marbres", "colors": ["#16161a", "#c9a45c"] },
+    { "id": "marbre-vert", "name": "Marbre vert", "family": "Marbres", "colors": ["#123a2e", "#cfe3d6"] },
+    { "id": "zellige", "name": "Zellige", "family": "Tunisie", "colors": ["#1d4f91", "#f4f1e8", "#d69a2d"] },
+    { "id": "sidi-bou", "name": "Sidi Bou Saïd", "family": "Tunisie", "colors": ["#1c5fae", "#111111"] },
+    { "id": "margoum", "name": "Margoum", "family": "Tunisie", "colors": ["#a3262b", "#1b1b1b", "#efe6d2"] },
+    { "id": "jasmin", "name": "Jasmin", "family": "Nature", "colors": ["#0f4c4a", "#ffffff"] },
+    { "id": "olivier", "name": "Olivier", "family": "Nature", "colors": ["#c9cfb0", "#4d5a2a"] },
+    { "id": "lagon", "name": "Lagon", "family": "Nature", "colors": ["#0b6f86", "#7fdad8"] },
+    { "id": "sahara", "name": "Sahara", "family": "Nature", "colors": ["#e8894a", "#f6c8a0", "#7e4a8c"] },
+    { "id": "terrazzo", "name": "Terrazzo", "family": "Matières", "colors": ["#f0ece4", "#c0643f", "#2f4f6f"] },
+    { "id": "brume", "name": "Brume", "family": "Matières", "colors": ["#ffffff", "#d9dde0"] },
+    { "id": "noyer", "name": "Noyer", "family": "Matières", "colors": ["#6b4429", "#a8774f"] },
+    { "id": "uni-blanc", "name": "Blanc", "family": "Couleurs unies", "colors": ["#f6f6f4"] },
+    { "id": "uni-noir", "name": "Noir", "family": "Couleurs unies", "colors": ["#141414"] },
+    { "id": "uni-bleu", "name": "Bleu Médina", "family": "Couleurs unies", "colors": ["#1d4f91"] },
+    { "id": "uni-olive", "name": "Vert olive", "family": "Couleurs unies", "colors": ["#6f7442"] },
+    { "id": "uni-terracotta", "name": "Terracotta", "family": "Couleurs unies", "colors": ["#c0643f"] },
+    { "id": "echecs-classique", "name": "Classique noir et blanc", "family": "Échiquiers", "colors": ["#141414", "#f4f3f0"] },
+    { "id": "echecs-marbre", "name": "Marbre blanc et noir", "family": "Échiquiers", "colors": ["#f1efea", "#16161a"] },
+    { "id": "echecs-medina", "name": "Médina bleu et blanc", "family": "Échiquiers", "colors": ["#1d4f91", "#f4f1e8"] },
+    { "id": "echecs-noyer", "name": "Noyer et érable", "family": "Échiquiers", "colors": ["#6b4429", "#e3c99f"] }
+  ],
+  "products": [
+    {
+      "id": "table-basse-carthage",
+      "category": "tables",
+      "name": "Table basse Carthage",
+      "short": "Plateau rectangulaire, piétements luge en acier noir",
+      "description": "Le plateau est imprimé sur toute sa surface : le motif se voit du dessus, sans transparence, sous une face en verre lisse qui se nettoie d'un coup de chiffon. Deux piétements luge en acier noir mat le portent à 40 cm du sol.",
+      "model": { "type": "table-rect", "thickness": 10, "finish": "noir" },
+      "placement": "floor",
+      "room": "salon",
+      "sizes": [
+        { "id": "100x55", "label": "100 × 55 cm", "w": 100, "d": 55, "h": 40, "price": null },
+        { "id": "110x60", "label": "110 × 60 cm", "w": 110, "d": 60, "h": 40, "price": null },
+        { "id": "120x65", "label": "120 × 65 cm", "w": 120, "d": 65, "h": 40, "price": null }
+      ],
+      "defaultSize": "110x60",
+      "motifs": ["marbre-carrare", "marbre-noir", "marbre-vert", "zellige", "terrazzo", "noyer", "uni-noir"],
+      "defaultMotif": "marbre-carrare",
+      "customImage": true,
+      "customSize": true,
+      "specs": [
+        ["Plateau", "Verre trempé 10 mm, impression numérique"],
+        ["Piétement", "Acier, finition noir mat"],
+        ["Hauteur", "40 cm"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres. Éviter les éponges abrasives.",
+      "featured": true,
+      "visible": true
+    },
+    {
+      "id": "table-basse-medina",
+      "category": "tables",
+      "name": "Table basse ronde Médina",
+      "short": "Plateau rond sur pied central doré",
+      "description": "Un plateau rond en verre imprimé, posé sur un pied central en acier finition laiton. Le zellige y prend la place d'une mosaïque, avec une surface parfaitement lisse.",
+      "model": { "type": "table-round", "thickness": 10, "finish": "laiton" },
+      "placement": "floor",
+      "room": "salon",
+      "sizes": [
+        { "id": "d70", "label": "Ø 70 cm", "w": 70, "h": 42, "price": null },
+        { "id": "d80", "label": "Ø 80 cm", "w": 80, "h": 42, "price": null },
+        { "id": "d90", "label": "Ø 90 cm", "w": 90, "h": 42, "price": null }
+      ],
+      "defaultSize": "d80",
+      "motifs": ["zellige", "marbre-noir", "marbre-carrare", "jasmin", "sahara", "terrazzo"],
+      "defaultMotif": "zellige",
+      "customImage": true,
+      "customSize": true,
+      "specs": [
+        ["Plateau", "Verre trempé 10 mm, impression numérique"],
+        ["Pied", "Acier, finition laiton"],
+        ["Hauteur", "42 cm"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres. Éviter les éponges abrasives.",
+      "featured": true,
+      "visible": true
+    },
+    {
+      "id": "table-hammamet",
+      "category": "tables",
+      "name": "Table à manger Hammamet",
+      "short": "Grand plateau imprimé, quatre pieds en acier noir",
+      "description": "Une table de repas au plateau en verre imprimé de 12 mm, sur quatre pieds et une ceinture en acier noir mat. Le marbre imprimé garde tout son veinage, sur une surface en verre lisse.",
+      "model": { "type": "table-dining", "thickness": 12, "finish": "noir" },
+      "placement": "floor",
+      "room": "sejour",
+      "sizes": [
+        { "id": "160x90", "label": "160 × 90 cm", "w": 160, "d": 90, "h": 75, "price": null },
+        { "id": "180x90", "label": "180 × 90 cm", "w": 180, "d": 90, "h": 75, "price": null },
+        { "id": "200x100", "label": "200 × 100 cm", "w": 200, "d": 100, "h": 75, "price": null }
+      ],
+      "defaultSize": "180x90",
+      "motifs": ["marbre-noir", "marbre-carrare", "marbre-vert", "terrazzo", "noyer", "uni-blanc"],
+      "defaultMotif": "marbre-noir",
+      "customImage": true,
+      "customSize": true,
+      "specs": [
+        ["Plateau", "Verre trempé 12 mm, impression numérique"],
+        ["Structure", "Acier, finition noir mat"],
+        ["Hauteur", "75 cm"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres. Poser les plats très chauds sur un dessous-de-plat.",
+      "featured": true,
+      "visible": true
+    },
+    {
+      "id": "paroi-walk-in",
+      "category": "douche",
+      "name": "Paroi de douche walk-in",
+      "short": "Panneau fixe avec profilé mural et barre de stabilisation",
+      "description": "Une paroi fixe pour douche à l'italienne. L'impression rend le verre opaque : le motif décore la salle de bain et cache la douche. Profilé mural et barre de stabilisation chromés.",
+      "model": { "type": "shower-fixed", "thickness": 8, "finish": "chrome" },
+      "placement": "floor",
+      "room": "bain",
+      "sizes": [
+        { "id": "80x200", "label": "80 × 200 cm", "w": 80, "h": 200, "price": null },
+        { "id": "90x200", "label": "90 × 200 cm", "w": 90, "h": 200, "price": null },
+        { "id": "100x200", "label": "100 × 200 cm", "w": 100, "h": 200, "price": null },
+        { "id": "120x200", "label": "120 × 200 cm", "w": 120, "h": 200, "price": null }
+      ],
+      "defaultSize": "90x200",
+      "motifs": ["lagon", "brume", "marbre-carrare", "zellige", "jasmin", "uni-blanc"],
+      "defaultMotif": "lagon",
+      "customImage": true,
+      "customSize": true,
+      "installable": true,
+      "specs": [
+        ["Verre", "Verre trempé de sécurité 8 mm, impression numérique"],
+        ["Fixations", "Profilé mural et barre de stabilisation, finition chrome"],
+        ["Hauteur", "200 cm"]
+      ],
+      "care": "Raclette après la douche, nettoyant doux sans produit abrasif.",
+      "featured": true,
+      "visible": true
+    },
+    {
+      "id": "porte-douche-coulissante",
+      "category": "douche",
+      "name": "Porte de douche coulissante",
+      "short": "Un panneau fixe, un panneau coulissant sur rail",
+      "description": "Deux panneaux en verre imprimé : l'un fixe, l'autre glisse sur un rail chromé. Le motif court d'un panneau à l'autre comme une seule image.",
+      "model": { "type": "shower-sliding", "thickness": 8, "finish": "chrome" },
+      "placement": "floor",
+      "room": "bain",
+      "sizes": [
+        { "id": "120x195", "label": "120 × 195 cm", "w": 120, "h": 195, "price": null },
+        { "id": "140x195", "label": "140 × 195 cm", "w": 140, "h": 195, "price": null },
+        { "id": "160x195", "label": "160 × 195 cm", "w": 160, "h": 195, "price": null }
+      ],
+      "defaultSize": "140x195",
+      "motifs": ["olivier", "brume", "lagon", "marbre-carrare", "terrazzo"],
+      "defaultMotif": "olivier",
+      "customImage": true,
+      "customSize": true,
+      "installable": true,
+      "specs": [
+        ["Verre", "Verre trempé de sécurité 8 mm, impression numérique"],
+        ["Rail", "Rail et roulettes, finition chrome"],
+        ["Hauteur", "195 cm"]
+      ],
+      "care": "Raclette après la douche, nettoyant doux sans produit abrasif.",
+      "featured": false,
+      "visible": true
+    },
+    {
+      "id": "porte-battante",
+      "category": "portes",
+      "name": "Porte battante en verre",
+      "short": "Porte intérieure avec charnières et poignée chromées",
+      "description": "Une porte intérieure entièrement en verre imprimé. Le motif Sidi Bou Saïd reprend le bleu et les clous des portes du village, à plat sur le verre.",
+      "model": { "type": "door-hinged", "thickness": 8, "finish": "chrome" },
+      "placement": "floor",
+      "room": "entree",
+      "sizes": [
+        { "id": "73x204", "label": "73 × 204 cm", "w": 73, "h": 204, "price": null },
+        { "id": "83x204", "label": "83 × 204 cm", "w": 83, "h": 204, "price": null },
+        { "id": "93x204", "label": "93 × 204 cm", "w": 93, "h": 204, "price": null }
+      ],
+      "defaultSize": "83x204",
+      "motifs": ["sidi-bou", "brume", "margoum", "marbre-carrare", "noyer", "uni-bleu", "uni-noir"],
+      "defaultMotif": "sidi-bou",
+      "customImage": true,
+      "customSize": true,
+      "installable": true,
+      "specs": [
+        ["Verre", "Verre trempé de sécurité 8 mm, impression numérique"],
+        ["Quincaillerie", "Charnières et poignée, finition chrome"],
+        ["Hauteur", "204 cm"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres.",
+      "featured": true,
+      "visible": true
+    },
+    {
+      "id": "porte-coulissante-applique",
+      "category": "portes",
+      "name": "Porte coulissante en applique",
+      "short": "Glisse le long du mur sur un rail apparent noir",
+      "description": "Une porte en verre imprimé qui coulisse devant le mur sur un rail apparent en acier noir, avec une longue poignée barre. Elle ne prend pas de place à l'ouverture.",
+      "model": { "type": "door-barn", "thickness": 10, "finish": "noir" },
+      "placement": "floor",
+      "room": "entree",
+      "sizes": [
+        { "id": "90x210", "label": "90 × 210 cm", "w": 90, "h": 210, "price": null },
+        { "id": "100x215", "label": "100 × 215 cm", "w": 100, "h": 215, "price": null },
+        { "id": "110x215", "label": "110 × 215 cm", "w": 110, "h": 215, "price": null }
+      ],
+      "defaultSize": "100x215",
+      "motifs": ["margoum", "sahara", "marbre-noir", "noyer", "uni-terracotta", "brume"],
+      "defaultMotif": "margoum",
+      "customImage": true,
+      "customSize": true,
+      "installable": true,
+      "specs": [
+        ["Verre", "Verre trempé de sécurité 10 mm, impression numérique"],
+        ["Rail", "Rail apparent et roulettes, acier noir mat"],
+        ["Poignée", "Barre 80 cm, acier noir mat"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres.",
+      "featured": false,
+      "visible": true
+    },
+    {
+      "id": "tableau-paysage",
+      "category": "tableaux",
+      "name": "Tableau en verre paysage",
+      "short": "Format horizontal, fixé par quatre entretoises",
+      "description": "Un tableau en verre imprimé au format paysage. Quatre entretoises chromées le tiennent à 2 cm du mur : le verre semble flotter.",
+      "model": { "type": "wall-panel", "thickness": 5, "finish": "chrome" },
+      "placement": "wall",
+      "room": "salon",
+      "sizes": [
+        { "id": "60x40", "label": "60 × 40 cm", "w": 60, "h": 40, "price": null },
+        { "id": "90x60", "label": "90 × 60 cm", "w": 90, "h": 60, "price": null },
+        { "id": "120x80", "label": "120 × 80 cm", "w": 120, "h": 80, "price": null }
+      ],
+      "defaultSize": "90x60",
+      "motifs": ["sahara", "lagon", "sidi-bou", "zellige", "jasmin", "olivier", "marbre-vert", "margoum"],
+      "defaultMotif": "sahara",
+      "customImage": true,
+      "customSize": true,
+      "specs": [
+        ["Verre", "Verre 5 mm, impression numérique"],
+        ["Fixation", "4 entretoises chromées, verre à 2 cm du mur"]
+      ],
+      "care": "Chiffon microfibre sec ou légèrement humide.",
+      "featured": true,
+      "visible": true
+    },
+    {
+      "id": "tableau-portrait",
+      "category": "tableaux",
+      "name": "Tableau en verre portrait",
+      "short": "Format vertical, fixé par quatre entretoises",
+      "description": "Un tableau en verre imprimé au format portrait, pour une entrée, un couloir ou le côté d'un canapé. Quatre entretoises chromées le tiennent à 2 cm du mur.",
+      "model": { "type": "wall-panel", "thickness": 5, "finish": "chrome" },
+      "placement": "wall",
+      "room": "salon",
+      "sizes": [
+        { "id": "40x60", "label": "40 × 60 cm", "w": 40, "h": 60, "price": null },
+        { "id": "60x90", "label": "60 × 90 cm", "w": 60, "h": 90, "price": null },
+        { "id": "80x120", "label": "80 × 120 cm", "w": 80, "h": 120, "price": null }
+      ],
+      "defaultSize": "60x90",
+      "motifs": ["jasmin", "olivier", "sidi-bou", "lagon", "marbre-noir", "zellige"],
+      "defaultMotif": "jasmin",
+      "customImage": true,
+      "customSize": true,
+      "specs": [
+        ["Verre", "Verre 5 mm, impression numérique"],
+        ["Fixation", "4 entretoises chromées, verre à 2 cm du mur"]
+      ],
+      "care": "Chiffon microfibre sec ou légèrement humide.",
+      "featured": false,
+      "visible": true
+    },
+    {
+      "id": "tableau-carre",
+      "category": "tableaux",
+      "name": "Tableau en verre carré",
+      "short": "Format carré, fixé par quatre entretoises",
+      "description": "Un tableau carré en verre imprimé. Seul au-dessus d'une console, ou à plusieurs en série sur un grand mur.",
+      "model": { "type": "wall-panel", "thickness": 5, "finish": "chrome" },
+      "placement": "wall",
+      "room": "salon",
+      "sizes": [
+        { "id": "50x50", "label": "50 × 50 cm", "w": 50, "h": 50, "price": null },
+        { "id": "70x70", "label": "70 × 70 cm", "w": 70, "h": 70, "price": null },
+        { "id": "90x90", "label": "90 × 90 cm", "w": 90, "h": 90, "price": null }
+      ],
+      "defaultSize": "70x70",
+      "motifs": ["marbre-vert", "zellige", "margoum", "terrazzo", "marbre-carrare", "sahara"],
+      "defaultMotif": "marbre-vert",
+      "customImage": true,
+      "customSize": true,
+      "specs": [
+        ["Verre", "Verre 5 mm, impression numérique"],
+        ["Fixation", "4 entretoises chromées, verre à 2 cm du mur"]
+      ],
+      "care": "Chiffon microfibre sec ou légèrement humide.",
+      "featured": false,
+      "visible": true
+    },
+    {
+      "id": "triptyque",
+      "category": "tableaux",
+      "name": "Triptyque en verre",
+      "short": "Trois panneaux, une seule image",
+      "description": "Une image imprimée sur trois panneaux de verre posés côte à côte, à 4 cm d'intervalle. Les dimensions indiquées sont celles d'un panneau.",
+      "model": { "type": "wall-triptych", "thickness": 5, "finish": "chrome", "gap": 4 },
+      "placement": "wall",
+      "room": "salon",
+      "sizes": [
+        { "id": "30x80", "label": "3 × 30 × 80 cm", "w": 30, "h": 80, "price": null },
+        { "id": "40x100", "label": "3 × 40 × 100 cm", "w": 40, "h": 100, "price": null }
+      ],
+      "defaultSize": "30x80",
+      "motifs": ["lagon", "sahara", "olivier", "jasmin", "marbre-noir"],
+      "defaultMotif": "lagon",
+      "customImage": true,
+      "customSize": false,
+      "specs": [
+        ["Verre", "3 panneaux en verre 5 mm, impression numérique"],
+        ["Fixation", "4 entretoises chromées par panneau"]
+      ],
+      "care": "Chiffon microfibre sec ou légèrement humide.",
+      "featured": false,
+      "visible": true
+    },
+    {
+      "id": "echiquier-verre",
+      "category": "echecs",
+      "name": "Échiquier en verre",
+      "short": "Plateau de jeu imprimé, sur patins transparents",
+      "description": "Un plateau d'échecs en verre imprimé, avec ses coordonnées de a à h et de 1 à 8 sur le bord. Il se pose sur une table basse et se range à plat.",
+      "model": { "type": "chessboard", "thickness": 8, "pieces": false },
+      "placement": "floor",
+      "room": "salon",
+      "sizes": [
+        { "id": "40x40", "label": "40 × 40 cm", "w": 40, "price": null },
+        { "id": "50x50", "label": "50 × 50 cm", "w": 50, "price": null }
+      ],
+      "defaultSize": "40x40",
+      "motifs": ["echecs-marbre", "echecs-classique", "echecs-noyer", "echecs-medina"],
+      "defaultMotif": "echecs-marbre",
+      "customImage": false,
+      "customSize": false,
+      "specs": [
+        ["Plateau", "Verre 8 mm, impression numérique"],
+        ["Cases", "64 cases, coordonnées imprimées sur le bord"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres.",
+      "featured": false,
+      "visible": true
+    },
+    {
+      "id": "jeu-echecs-medina",
+      "category": "echecs",
+      "name": "Jeu d'échecs Médina",
+      "short": "Plateau imprimé et 32 pièces en verre",
+      "description": "Le plateau en verre imprimé et ses 32 pièces en verre : un camp en verre givré blanc, l'autre en verre fumé noir.",
+      "model": { "type": "chessboard", "thickness": 8, "pieces": true },
+      "placement": "floor",
+      "room": "salon",
+      "sizes": [
+        { "id": "40x40", "label": "40 × 40 cm", "w": 40, "price": null },
+        { "id": "50x50", "label": "50 × 50 cm", "w": 50, "price": null }
+      ],
+      "defaultSize": "40x40",
+      "motifs": ["echecs-medina", "echecs-marbre", "echecs-classique"],
+      "defaultMotif": "echecs-medina",
+      "customImage": false,
+      "customSize": false,
+      "specs": [
+        ["Plateau", "Verre 8 mm, impression numérique"],
+        ["Pièces", "32 pièces en verre, givré blanc et fumé noir"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres.",
+      "featured": true,
+      "visible": true
+    }
+  ]
+}

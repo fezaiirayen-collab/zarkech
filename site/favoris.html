@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Favoris · Zarkech</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Zarkech" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script type="module">
+    import { ready } from "./js/app.js";
+    import { $ } from "./js/ui.js";
+    import { product, url } from "./js/data.js";
+    import { favorites } from "./js/store.js";
+    import { productCard, bindCards } from "./js/cards.js";
+    await ready;
+    const grid = $("[data-grid]");
+    const render = () => {
+      const list = [...favorites()].map(product).filter(Boolean);
+      grid.innerHTML = list.map((p) => productCard(p)).join("");
+      $("[data-empty]").hidden = list.length > 0;
+      $("[data-count]").textContent = list.length ? `${list.length} pièce${list.length > 1 ? "s" : ""} gardée${list.length > 1 ? "s" : ""} sur cet appareil` : "";
+    };
+    bindCards(grid);
+    window.addEventListener("zk:fav", render);
+    render();
+    void url;
+  </script>
+</head>
+<body data-page="favoris" data-title="Favoris" class="inner">
+  <main id="main" class="container">
+    <div class="page-head">
+      <h1 class="t-heading">Favoris</h1>
+      <p class="t-small muted" data-count></p>
+    </div>
+    <div class="grid-products" data-grid style="margin-top:24px"></div>
+    <div class="empty" data-empty hidden>
+      <p class="t-sub">Aucun favori pour l'instant</p>
+      <p>Touchez le cœur sur une pièce pour la retrouver ici.</p>
+      <a class="btn btn-primary" href="boutique.html">Voir la boutique</a>
+    </div>
+  </main>
+</body>
+</html>

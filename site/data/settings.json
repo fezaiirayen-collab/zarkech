@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "shop": {
+    "name": "Zarkech",
+    "tagline": "Verre imprimé en couleurs",
+    "address": "",
+    "city": "",
+    "mapUrl": "",
+    "hours": ""
+  },
+  "contact": {
+    "whatsapp": "",
+    "phone": "",
+    "email": "",
+    "instagram": "",
+    "facebook": ""
+  },
+  "ordering": {
+    "whatsapp": true,
+    "email": true,
+    "endpoint": "",
+    "note": "Nous vous recontactons pour confirmer le prix, la taille et le mode de réception avant de lancer l'impression."
+  },
+  "services": {
+    "pickup": { "enabled": true, "label": "Retrait à l'atelier", "text": "Gratuit." },
+    "delivery": { "enabled": true, "label": "Livraison à domicile", "text": "Tarif selon la ville, confirmé avec la commande." },
+    "installation": { "enabled": false, "label": "Pose à domicile", "text": "Sur demande, confirmée avec la commande." },
+    "customSize": { "enabled": true, "label": "Dimensions sur mesure", "text": "Sur devis." },
+    "customImage": { "enabled": true, "label": "Impression de votre image", "text": "Photo, logo ou motif : envoyez le fichier après votre demande." }
+  },
+  "legal": {
+    "company": "",
+    "taxId": "",
+    "rne": "",
+    "host": "GitHub Pages (GitHub, Inc.)"
+  }
+}

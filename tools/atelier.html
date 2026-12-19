@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Atelier Zarkech — génération des fichiers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <style>body { font: 14px "Noto Sans", sans-serif; margin: 20px; } canvas { max-width: 300px; border: 1px solid #ddd; margin: 4px; }</style>
+</head>
+<body>
+  <p>Page utilisée par <code>tools/generate.mjs</code> (Playwright). Elle dessine les motifs, construit les modèles 3D, exporte les GLB et rend les images.</p>
+  <div id="out"></div>
+  <script type="module" src="atelier.js"></script>
+</body>
+</html>

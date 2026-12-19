@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Contact · Zarkech</title>
+  <meta name="description" content="Contactez Zarkech pour une pièce en verre imprimé : WhatsApp, téléphone, e-mail, atelier." />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Zarkech" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script type="module">
+    import { ready } from "./js/app.js";
+    import { $, esc, icon, toast } from "./js/ui.js";
+    import { settings, service, url } from "./js/data.js";
+    import { whatsappLink, mailLink, channels } from "./js/order.js";
+    await ready;
+    const s = settings(), c = s.contact || {}, shop = s.shop || {};
+    const wa = String(c.whatsapp || "").replace(/[^\d]/g, "");
+    const lines = [
+      wa && ["whatsapp", "WhatsApp", `<a href="https://wa.me/${wa}" rel="noopener">${esc(c.whatsapp)}</a>`],
+      c.phone && ["phone", "Téléphone", `<a href="tel:${esc(c.phone.replace(/\s/g, ""))}">${esc(c.phone)}</a>`],
+      c.email && ["mail", "E-mail", `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`],
+      (shop.address || shop.city) && ["pin", "Atelier", `${esc([shop.address, shop.city].filter(Boolean).join(", "))}${shop.mapUrl ? `<br><a href="${esc(shop.mapUrl)}" rel="noopener">Voir sur la carte</a>` : ""}`],
+      shop.hours && ["clock", "Horaires", esc(shop.hours)],
+      c.instagram && ["instagram", "Instagram", `<a href="${esc(c.instagram)}" rel="noopener">${esc(c.instagram.replace(/^https?:\/\/(www\.)?/, ""))}</a>`],
+      c.facebook && ["facebook", "Facebook", `<a href="${esc(c.facebook)}" rel="noopener">${esc(c.facebook.replace(/^https?:\/\/(www\.)?/, ""))}</a>`],
+    ].filter(Boolean);
+    $("[data-lines]").innerHTML = lines.length
+      ? lines.map(([ic, label, val]) => `<li>${icon(ic)}<div><strong>${label}</strong><br>${val}</div></li>`).join("")
+      : `<li>${icon("info")}<div>Nos coordonnées seront bientôt en ligne.</div></li>`;
+    const svc = [service("pickup"), service("delivery"), service("installation")].filter(Boolean);
+    $("[data-services]").innerHTML = svc.map((x) => `<li>${icon(x.label.startsWith("Retrait") ? "store" : x.label.startsWith("Livraison") ? "truck" : "check")}<div><strong>${esc(x.label)}</strong><br>${esc(x.text)}</div></li>`).join("");
+    const ch = channels();
+    const form = $("[data-form]");
+    if (!ch.whatsapp && !ch.email) {
+      form.innerHTML = `<div class="notice">${icon("info")}<span>Le formulaire de contact ouvre bientôt.</span></div>`;
+    } else {
+      if (!ch.whatsapp) form.querySelector('[data-via="whatsapp"]').remove();
+      if (!ch.email) form.querySelector('[data-via="email"]').remove();
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const f = Object.fromEntries(new FormData(form));
+        if (!f.name.trim() || !f.message.trim()) { toast("Indiquez votre nom et votre message."); return; }
+        const text = `Bonjour ${shop.name || "Zarkech"},\n\n${f.message.trim()}\n\n${f.name.trim()}${f.phone.trim() ? ` · ${f.phone.trim()}` : ""}`;
+        const via = e.submitter?.dataset.via || (ch.whatsapp ? "whatsapp" : "email");
+        const link = via === "whatsapp" ? whatsappLink(text) : mailLink("Question depuis le site", text);
+        if (via === "whatsapp") window.open(link, "_blank", "noopener"); else location.href = link;
+        toast("Votre message est prêt : envoyez-le depuis l'application qui s'est ouverte.");
+      });
+    }
+    void url;
+  </script>
+</head>
+<body data-page="contact" data-title="Contact" class="inner">
+  <main id="main" class="container">
+    <div class="page-head">
+      <h1 class="t-heading">Contact</h1>
+      <p class="muted measure">Une question sur un motif, une mesure, une pièce sur mesure ? Écrivez-nous.</p>
+    </div>
+    <div class="contact-grid" style="margin-top:32px">
+      <div class="stack">
+        <ul class="contact-lines" data-lines></ul>
+        <h2 class="t-sub" style="margin-top:24px">Réception des commandes</h2>
+        <ul class="contact-lines" data-services></ul>
+      </div>
+      <form class="summary" data-form novalidate aria-labelledby="form-title">
+        <h2 id="form-title" class="t-sub">Écrire un message</h2>
+        <div class="field"><label for="c-name">Nom</label><input class="input" id="c-name" name="name" autocomplete="name" required></div>
+        <div class="field"><label for="c-phone">Téléphone <span class="muted">(facultatif)</span></label><input class="input" id="c-phone" name="phone" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="c-msg">Message</label><textarea class="textarea" id="c-msg" name="message" required placeholder="Par exemple : je cherche une paroi de douche de 95 cm avec le motif Lagon."></textarea></div>
+        <button class="btn btn-primary" type="submit" data-via="whatsapp"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>Envoyer sur WhatsApp</button>
+        <button class="btn btn-secondary" type="submit" data-via="email"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>Envoyer par e-mail</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

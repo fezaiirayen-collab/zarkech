@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mentions légales · Zarkech</title>
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script type="module">
+    import { ready } from "./js/app.js";
+    import { $, esc } from "./js/ui.js";
+    import { settings } from "./js/data.js";
+    await ready;
+    const s = settings(), l = s.legal || {}, c = s.contact || {}, shop = s.shop || {};
+    const rows = [
+      ["Nom", l.company || shop.name || "Zarkech"],
+      ["Adresse", [shop.address, shop.city].filter(Boolean).join(", ")],
+      ["Matricule fiscal", l.taxId],
+      ["Registre (RNE)", l.rne],
+      ["Téléphone", c.phone],
+      ["E-mail", c.email],
+    ].filter(([, v]) => v);
+    $("[data-editor]").innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+    $("[data-host]").textContent = l.host || "à préciser";
+  </script>
+</head>
+<body data-page="mentions" data-title="Mentions légales" class="inner">
+  <main id="main" class="container">
+    <div class="page-head"><h1 class="t-heading">Mentions légales</h1></div>
+    <div class="prose">
+      <h2>Éditeur du site</h2>
+      <dl class="specs" data-editor></dl>
+      <h2>Hébergement</h2>
+      <p data-host></p>
+      <h2>Données personnelles</h2>
+      <p>Le site ne crée pas de compte client. Votre panier, vos favoris, vos coordonnées de commande et les images que vous ajoutez sont enregistrés uniquement sur votre appareil, dans le stockage du navigateur. Vous pouvez les effacer à tout moment depuis les réglages de votre navigateur.</p>
+      <p>Quand vous envoyez une commande, le récapitulatif (produits, coordonnées, message) part par l'application que vous choisissez (WhatsApp, e-mail) ou par le formulaire en ligne s'il est activé. Il sert uniquement à traiter votre commande.</p>
+      <h2>Cookies</h2>
+      <p>Le site n'utilise ni cookie publicitaire ni outil de mesure d'audience. Les polices de caractères et les bibliothèques 3D sont chargées depuis Google Fonts et jsDelivr.</p>
+      <h2>Images</h2>
+      <p>Les images des produits sont des rendus 3D réalisés à partir des dimensions des produits. Les couleurs affichées dépendent de votre écran.</p>
+      <h2>Crédits techniques</h2>
+      <p>Affichage 3D et réalité augmentée : model-viewer (Google, licence Apache 2.0). VR et showroom : three.js (licence MIT). Police : Noto Sans (licence SIL Open Font).</p>
+    </div>
+  </main>
+</body>
+</html>
