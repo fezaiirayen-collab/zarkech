@@ -3,7 +3,9 @@
 
 **Theme:** light
 
-Repris du fichier de style fourni par le client (référence de style), adapté à la marque Zarkech. Le système est volontairement sobre : une seule famille de caractères en deux graisses (400 et 700), un seul rayon de 8 px, aucune ombre, aucun dégradé décoratif. Le jaune ne décore jamais : il porte l'action principale de chaque écran. Toute la couleur vient du verre imprimé lui-même (marbres, zellige, lagon, Sahara…), montré dans de grandes cartes média.
+Repris du fichier de style fourni par le client (référence de style), adapté à la marque Zarkech. Le système est volontairement sobre : une seule famille de caractères (400 et 700, plus 800 pour les très grands titres), un seul rayon de 8 px, aucune ombre, aucun dégradé décoratif. Le jaune ne décore jamais : il porte l'action principale de chaque écran. Toute la couleur vient du verre imprimé lui-même (marbres, zellige, lagon, Sahara…), montré dans de grandes cartes média.
+
+**Couche moderne (version React).** Trois surfaces encre `#111` encadrent la page blanche : la scène d'accueil, le bandeau du showroom et le pied de page. Les très grands titres passent en 800, avec une approche serrée. Le mouvement montre le produit (la plaque qui s'imprime, les images qui changent avec le récit) ; il ne décore pas.
 
 ## Tokens — Couleurs
 
@@ -22,7 +24,7 @@ Repris du fichier de style fourni par le client (référence de style), adapté 
 
 ## Tokens — Typographie
 
-**Noto Sans** (Google Fonts), 400 et 700 uniquement. Pas d'italique, pas de 500/600.
+**Noto Sans** (Google Fonts), 400 et 700 ; 800 réservé aux très grands titres (scène d'accueil 46 à 132px, titres de page, phrase du pied de page). Pas d'italique, pas de 500/600.
 
 | Rôle | Taille | Interligne | Approche | Token |
 |------|--------|------------|----------|-------|
@@ -33,7 +35,7 @@ Repris du fichier de style fourni par le client (référence de style), adapté 
 | heading | 36px | 1.08 | -0.97px | `--text-heading` |
 | display | 51px | 1 | -1.48px | `--text-display` |
 
-Sur téléphone, le display descend à 36px et le heading à 28px.
+Sur téléphone, le display descend à 36px et le heading à 28px. Sur ordinateur, le display des pages monte jusqu'à 72px (800, approche -0.04em).
 
 ## Tokens — Espacements et formes
 
@@ -68,8 +70,26 @@ Cercles 40px montrant le vrai motif imprimé ; sélection = anneau encre 2px. No
 ### Puces de taille
 Boutons 8px de rayon, bordure encre 1px ; sélection = fond encre, texte blanc.
 
+### Scène d'accueil : la plaque qui s'imprime
+Plein écran sur fond encre (une lumière radiale très douce éclaire la scène 3D). Une plaque de verre clair de 60 × 90 cm ; une tête d'impression jaune la balaie et le motif choisi apparaît derrière elle. Huit pastilles de motifs (anneau jaune sur le motif choisi), état annoncé en direct (« Impression · Lagon » puis « Lagon · imprimé sur verre »). Un nouveau choix interrompt l'impression en cours. Sans action, un motif suivant s'imprime toutes les 5 secondes. Titre blanc 800, deux boutons : jaune « Voir la boutique », contour blanc « Showroom VR ». L'en-tête est transparent au-dessus de la scène. Téléphone : plaque en haut, pastilles puis texte en bas. Sans WebGL : le tirage du motif en image fixe.
+
+### Ruban des motifs
+Bande jaune entre deux filets encre, défilement lent de tous les motifs (pastille + nom), pause au survol, immobile si l'on réduit les animations.
+
+### Mosaïque des catégories
+Ordinateur : 4 colonnes sur 2 rangées de 300px, la première catégorie en 2 × 2. Téléphone : la première en pleine largeur, les autres par deux. Nombre de pièces au-dessus du nom ; rond jaune « aller vers » au survol.
+
+### Récit « voir avant de commander »
+Ordinateur : image collante à gauche, quatre étapes à droite (photos, 3D, chez vous, VR) ; l'étape lue s'allume et l'image change. Téléphone : chaque étape porte son image.
+
+### Bandeau showroom
+Pleine largeur, image du showroom sous voile encre, titre display blanc, bouton jaune.
+
+### Pied de page
+Fond encre, grande phrase blanche 800, bouton jaune, colonnes de liens en blanc.
+
 ### Barre d'action produit (téléphone)
-Fixée au-dessus des onglets : prix à gauche, bouton jaune « Ajouter au panier » à droite.
+Fixée au-dessus des onglets : prix à gauche, bouton jaune « Ajouter au panier » à droite. Elle n'apparaît qu'une fois le bouton principal sorti de l'écran.
 
 ### Étapes (bloc chronologique)
 Grands chiffres 51px 700 posés sur un filet encre de 2px, titre 17px 700 et texte court en dessous. Remplace les grilles de cartes identiques.
@@ -85,6 +105,12 @@ Couche plein écran sur fond encre : barre haute (titre, fermer), scène 3D, bar
 - Secondaire : fond blanc chaud, bordure encre 1px.
 - Rond « aller vers » : 40px, fond encre, flèche blanche.
 
+## Mouvement
+- Arrivée de page : fondu de 0,5 s (opacité seule, pour ne pas déplacer les éléments fixes).
+- Sections : apparition douce au défilement (montée de 28px).
+- Images : léger agrandissement au survol (1,03 à 1,04).
+- Tout s'arrête avec « réduire les animations » : la plaque change de motif d'un coup, le ruban ne défile plus.
+
 ## À faire
 - Réserver le jaune à l'action principale et aux cartes d'appel.
 - Rayon 8px partout.
@@ -94,11 +120,11 @@ Couche plein écran sur fond encre : barre haute (titre, fermer), scène 3D, bar
 - Laisser le verre imprimé porter la couleur.
 
 ## À éviter
-- Ombres, élévation, dégradés de surface (seul le voile noir des images est permis).
+- Ombres, élévation, dégradés de surface (seuls le voile noir des images et la lumière de la scène d'accueil sont permis).
 - Plusieurs rayons, graisses intermédiaires.
 - Texte posé sur une image sans voile.
-- Bleu comme bouton, jaune comme bordure ou couleur de texte.
-- Étiquettes au-dessus des titres, numéros de section décoratifs, badges.
+- Bleu comme bouton, jaune comme bordure ou couleur de texte (exceptions sur fond encre : l'anneau du motif choisi, la pastille du panier, l'onglet actif).
+- Étiquettes au-dessus des titres, numéros de section décoratifs (01, 02…), badges.
 
 ## Images
 Rendus 3D des pièces en verre imprimé : studio clair (fond `#f3f2ef`) pour les vignettes, pièces de vie lumineuses (salon, salle de bain, entrée) pour les mises en situation. Chaque rendu est signalé « Rendu 3D » tant qu'il ne s'agit pas d'une photo réelle.

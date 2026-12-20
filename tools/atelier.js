@@ -1,13 +1,13 @@
 // Atelier de génération (navigateur). Appelé par tools/generate.mjs via window.zk.*
-// Chaque fichier produit est envoyé à Node par window.zkSave(chemin relatif à site/, base64).
+// Chaque fichier produit est envoyé à Node par window.zkSave(chemin relatif à public/, base64).
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
-import { drawMotif, isChess } from "/site/js/atelier/motifs.js";
-import { buildModel, printSize, canvasTexture } from "/site/js/atelier/models.js";
-import { buildRoom, environment } from "/site/js/atelier/rooms.js";
+import { drawMotif, isChess } from "/src/lib/atelier/motifs.js";
+import { buildModel, printSize, canvasTexture } from "/src/lib/atelier/models.js";
+import { buildRoom, environment } from "/src/lib/atelier/rooms.js";
 
 const SS = Number(new URLSearchParams(location.search).get("ss") || 2); // suréchantillonnage
-const catalogue = await (await fetch("/site/data/catalogue.json", { cache: "no-store" })).json();
+const catalogue = await (await fetch("/public/data/catalogue.json", { cache: "no-store" })).json();
 await document.fonts.load('700 40px "Noto Sans"');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -297,6 +297,12 @@ window.zk = {
       out.push(await save(`assets/icons/${name}.png`, await toBlob(draw(size, pad), "image/png")));
     }
     return out;
+  },
+
+  // Tirages de la scène 3D de l'accueil : plaque de 60 × 90 cm
+  async print(motif) {
+    const c = drawMotif(motif, { cmW: 60, cmH: 90, maxPx: 1200 });
+    return [await save(`assets/prints/${motif}.webp`, await toBlob(c, "image/webp", 0.88))];
   },
 
   // Aperçu rapide d'un motif dans la page (pour vérifier le dessin)

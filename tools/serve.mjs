@@ -1,5 +1,5 @@
 // Petit serveur de fichiers statiques pour tester le site en local.
-// Usage : node tools/serve.mjs [dossier=site] [port=8080]
+// Usage : node tools/serve.mjs [dossier=dist] [port=8080] [base=/zarkech/]
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -12,11 +12,13 @@ const TYPES = {
   ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
 };
 
-export function serve(root, port, host = "127.0.0.1") {
+// base : préfixe d'adresse retiré avant de chercher le fichier (ex. /zarkech/ comme sur GitHub Pages)
+export function serve(root, port, host = "127.0.0.1", base = "/") {
   root = path.resolve(root);
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      if (base !== "/") { if (!p.startsWith(base)) { res.writeHead(302, { Location: base }); return res.end(); } p = "/" + p.slice(base.length); }
       let file = path.join(root, p);
       if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
       if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
@@ -35,7 +37,8 @@ export function serve(root, port, host = "127.0.0.1") {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const root = process.argv[2] || "site";
+  const root = process.argv[2] || "dist";
+  const base = process.argv[4] || "/zarkech/";
   const port = Number(process.argv[3]) || 8080;
-  serve(root, port, "0.0.0.0").then(() => console.log(`Zarkech : http://127.0.0.1:${port}/ (réseau local activé, dossier ${root})`));
+  serve(root, port, "0.0.0.0", base).then(() => console.log(`Zarkech : http://127.0.0.1:${port}${base} (réseau local activé, dossier ${root})`));
 }

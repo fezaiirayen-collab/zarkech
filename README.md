@@ -4,18 +4,20 @@ Boutique en ligne pour les produits en verre imprimé de Zarkech : tables, sépa
 
 Sur ordinateur, c'est un site web. Sur téléphone, c'est une **application** (barre d'onglets, installation sur l'écran d'accueil, fonctionnement hors connexion).
 
+Le site est une application **React** (Vite, React Router). La page d'accueil s'ouvre sur une scène 3D en direct : une plaque de verre clair, une tête d'impression jaune la balaie et le motif choisi s'imprime derrière elle.
+
 ## Ce que contient le site
 
 | Page | Rôle |
 |---|---|
-| Accueil (`index.html`) | Motifs à essayer directement sur une table, catégories, sélection, votre image, showroom, étapes de commande |
-| Boutique (`boutique.html`) | Filtres par catégorie et par famille de motifs, recherche, tri |
-| Fiche produit (`produit.html?p=…`) | **Photos 2D** (vue d'ensemble, vue à plat du motif, détail, mise en situation), **3D à 360°**, **Voir chez moi** (réalité augmentée à taille réelle), **Visite VR** ; choix du motif, de la taille, sur mesure, votre image |
-| Votre image (`personnaliser.html`) | Le client ajoute sa photo et voit l'aperçu sur la pièce |
-| Showroom VR (`showroom.html`) | Toutes les pièces à taille réelle dans une salle, visitable avec un casque VR |
+| Accueil (`/`) | Scène 3D : le motif choisi s'imprime sur une plaque de verre ; ruban des motifs, catégories, « voir avant de commander », un motif sur plusieurs pièces, sélection, votre image, showroom, étapes de commande |
+| Boutique (`/boutique`) | Filtres par catégorie et par famille de motifs, recherche, tri |
+| Fiche produit (`/produit/…`) | **Photos 2D** (vue d'ensemble, vue à plat du motif, détail, mise en situation), **3D à 360°**, **Voir chez moi** (réalité augmentée à taille réelle), **Visite VR** ; choix du motif, de la taille, sur mesure, votre image |
+| Votre image (`/personnaliser`) | Le client ajoute sa photo et voit l'aperçu sur la pièce |
+| Showroom VR (`/showroom`) | Toutes les pièces à taille réelle dans une salle, visitable avec un casque VR |
 | Favoris, Panier | Gardés sur le téléphone du client ; le panier envoie la commande sur WhatsApp, par e-mail ou vers un formulaire en ligne |
 | Contact, Impression et entretien, Mentions légales | Remplis à partir des paramètres |
-| **Administration** (`admin/`) | Produits, prix, motifs, catégories, coordonnées, services, suivi des commandes, publication |
+| **Administration** (`/admin/`) | Produits, prix, motifs, catégories, coordonnées, services, suivi des commandes, publication |
 
 ## À faire avant la mise en ligne
 
@@ -32,15 +34,24 @@ Tout se fait dans l'administration (`/admin/`) :
 npm run dev
 ```
 
-Puis ouvrez http://127.0.0.1:8080. En local, le cache hors connexion est désactivé : vos modifications s'affichent tout de suite.
+Puis ouvrez http://127.0.0.1:8080. En local, le cache hors connexion est désactivé : vos modifications s'affichent tout de suite, sans recharger la page.
 
 Pour tester sur un téléphone connecté au même Wi-Fi, ouvrez `http://ADRESSE-IP-DU-PC:8080` sur le téléphone. Sous Windows, trouvez l'adresse IPv4 du Wi-Fi avec `ipconfig` (par exemple `192.168.100.128`) ; dans cet exemple, l'adresse du site est `http://192.168.100.128:8080`. Autorisez Node.js sur les réseaux privés si le pare-feu Windows le demande.
+
+Pour essayer la version qui sera publiée (avec le hors connexion) :
+
+```
+npm run build
+node tools/serve.mjs
+```
+
+Puis ouvrez http://127.0.0.1:8080/zarkech/. Ensuite, `node tools/check.mjs` vérifie chaque page en téléphone et en ordinateur (erreurs, débordements, captures dans `.impeccable/review/`).
 
 ## L'administration, sans base de données
 
 - Vos modifications forment un **brouillon** gardé dans le navigateur de l'ordinateur où vous les faites.
 - **Aperçu du site** : montre le site avec le brouillon, dans ce navigateur seulement.
-- **Publier** : télécharge un `.zip` (dossier `data/` + vos photos et motifs). Décompressez-le dans `site/`, en remplaçant les fichiers, puis mettez le site en ligne.
+- **Publier** : télécharge un `.zip` (dossier `data/` + vos photos et motifs). Décompressez-le dans `public/`, en remplaçant les fichiers, puis mettez le site en ligne.
 - **Commandes** : elles arrivent sur WhatsApp ou par e-mail. Collez le message reçu dans « Commandes » pour suivre la commande (statut, notes). Elles restent dans ce navigateur : exportez-les en CSV régulièrement.
 - La page n'a pas de mot de passe : elle ne modifie rien en ligne par elle-même. Une vraie connexion viendra avec la base de données.
 
@@ -64,9 +75,11 @@ Un produit ou un motif ajouté dans l'administration fonctionne aussitôt : la 3
 
 1. Créez un dépôt GitHub et envoyez-y ce dossier `Zarkech`.
 2. Dans le dépôt : Settings → Pages → Source : **GitHub Actions**.
-3. À chaque envoi sur `main`, le fichier `.github/workflows/pages.yml` publie le dossier `site/`.
+3. À chaque envoi sur `main`, le fichier `.github/workflows/pages.yml` construit l'application (`npm run build`) et publie le dossier `dist/`.
 
-Tout autre hébergement convient : envoyez le contenu de `site/`. Le HTTPS est nécessaire pour la réalité augmentée, l'installation de l'application et le hors connexion. Après une mise à jour importante, changez `VERSION` dans `site/sw.js`.
+Le site est prévu pour l'adresse `/zarkech/`. Pour un autre hébergement, à la racine d'un domaine, construisez avec la variable `BASE_PATH` à `/`, puis envoyez le contenu de `dist/` ; l'hébergeur doit renvoyer `404.html` (ou `index.html`) pour les adresses inconnues. Le HTTPS est nécessaire pour la réalité augmentée, l'installation de l'application et le hors connexion. Après une mise à jour importante, changez `VERSION` dans `public/sw.js`.
+
+Les anciennes adresses (`produit.html?p=…`, `boutique.html`…) redirigent vers les nouvelles.
 
 ## Réalité augmentée et VR
 
@@ -79,15 +92,21 @@ Tout autre hébergement convient : envoyez le contenu de `site/`. Le HTTPS est n
 
 ```
 Zarkech/
-  site/                  le site publié
-    index.html … admin/  pages
-    css/                 main.css (système visuel), admin.css
-    js/                  app.js (habillage), data.js, store.js, order.js, pages/, admin/
-    js/atelier/          motifs, modèles 3D et pièces de vie (partagés avec le générateur)
+  index.html             entrée de l'application (Vite)
+  src/
+    main.jsx, App.jsx    démarrage et adresses des pages
+    pages/               Accueil, Boutique, Fiche produit, Panier, Favoris, Votre image, Showroom, Contact…
+    components/          habillage (en-tête, barre d'onglets, menu, recherche, pied de page), carte produit
+    hero/HeroGlass.jsx   scène d'accueil : la plaque de verre qui s'imprime (three.js)
+    lib/                 data.js, store.js, order.js, perso.js, viewer3d.js, vr.js, showroom3d.js
+    lib/atelier/         motifs, modèles 3D et pièces de vie (partagés avec le générateur)
+    styles/              base.css (système visuel), modern.css (couche moderne)
+  public/                copié tel quel dans le site publié
+    admin/, js/admin/    administration (page statique)
     data/                catalogue.json, settings.json, assets.json (inventaire généré)
-    assets/              modèles 3D, images des produits, vignettes des motifs, icônes
+    assets/              modèles 3D, images des produits, tirages de l'accueil, vignettes des motifs, icônes
     manifest.webmanifest, sw.js   application installable et hors connexion
-  tools/                 serve.mjs, generate.mjs + atelier.html, check.mjs
+  tools/                 serve.mjs, generate.mjs + atelier.html, check.mjs, postbuild.mjs
   DESIGN.md              système visuel (repris du fichier de style fourni)
   PRODUCT.md             faits sur l'activité et décisions
 ```
@@ -96,12 +115,12 @@ Zarkech/
 
 Le site est prêt à la recevoir à trois endroits :
 
-- `site/js/data.js` : lecture du catalogue et des paramètres ;
-- `site/js/order.js` (`postOrder`) : enregistrement des commandes ;
-- `site/js/admin/admin.js` (`load`, `save`, commandes) : écriture.
+- `src/lib/data.js` (et sa copie `public/js/data.js`, utilisée par l'administration) : lecture du catalogue et des paramètres ;
+- `src/lib/order.js` (`postOrder`) : enregistrement des commandes ;
+- `public/js/admin/admin.js` (`load`, `save`, commandes) : écriture.
 
 Supabase ou Firebase conviennent bien à un site statique comme celui-ci.
 
 ## Crédits
 
-Motifs, modèles 3D et pièces de vie : générés par le code du projet. Affichage 3D et réalité augmentée : [model-viewer](https://modelviewer.dev) (Apache 2.0). VR, showroom et générateur : [three.js](https://threejs.org) (MIT). Police : Noto Sans (SIL Open Font License).
+Motifs, modèles 3D et pièces de vie : générés par le code du projet. Interface : [React](https://react.dev) et [Vite](https://vite.dev) (MIT). Affichage 3D et réalité augmentée : [model-viewer](https://modelviewer.dev) (Apache 2.0). Scène d'accueil, VR, showroom et générateur : [three.js](https://threejs.org) (MIT). Police : Noto Sans (SIL Open Font License).

@@ -13,12 +13,13 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = path.join(ROOT, "site");
+const SITE = path.join(ROOT, "public");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, v] = a.replace(/^--/, "").split("=");
   return [k, v === undefined ? true : v];
 }));
-const only = args.only ? String(args.only).split(",") : ["swatches", "models", "renders", "icons"];
+const only = args.only ? String(args.only).split(",") : ["swatches", "prints", "models", "renders", "icons"];
+const HERO_PRINTS = ["zellige", "marbre-noir", "lagon", "sidi-bou", "sahara", "margoum", "jasmin", "marbre-vert"];
 const force = !!args.force;
 
 const catalogue = JSON.parse(fs.readFileSync(path.join(SITE, "data/catalogue.json"), "utf8"));
@@ -66,6 +67,13 @@ try {
       if (!force && exists(`assets/motifs/${m}.webp`)) continue;
       await page.evaluate((id) => window.zk.swatch(id), m);
       tick(`vignette ${m}`);
+    }
+  }
+  if (only.includes("prints")) {
+    for (const m of HERO_PRINTS) {
+      if (!force && exists(`assets/prints/${m}.webp`)) continue;
+      await page.evaluate((id) => window.zk.print(id), m);
+      tick(`tirage ${m}`);
     }
   }
   if (only.includes("models")) {

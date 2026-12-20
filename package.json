@@ -5,15 +5,25 @@
   "description": "Site Zarkech : verre imprimé en couleurs. Boutique, fiches produit en 2D, 3D, réalité augmentée et VR, application mobile (PWA) et administration.",
   "type": "module",
   "scripts": {
-    "dev": "node tools/serve.mjs site 8080",
+    "dev": "vite",
+    "build": "vite build && node tools/postbuild.mjs",
+    "preview": "vite preview",
     "generate": "node tools/generate.mjs --gpu",
     "check": "node tools/check.mjs",
     "setup": "npm install && npx playwright install chromium"
   },
   "devDependencies": {
-    "playwright": "^1.57.0"
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.62.1",
+    "vite": "^8.4.4"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "three": "0.160.1"
   }
 }

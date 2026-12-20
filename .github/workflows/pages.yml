@@ -25,9 +25,17 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      # seul le dossier site/ est publié (pas les outils ni les notes de conception)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      # construit l'application React dans dist/ (seul dossier publié)
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
