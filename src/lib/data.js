@@ -1,6 +1,8 @@
 // Données du site : catalogue, paramètres et inventaire des fichiers générés.
 // En mode aperçu (lancé depuis l'administration), le brouillon enregistré dans ce navigateur remplace les fichiers publiés.
 
+import { typoDeep } from "./typo.js";
+
 // racine du site (chemin de base de Vite : / en local, /zarkech/ sur GitHub Pages)
 export const ROOT = new URL(import.meta.env.BASE_URL, location.origin);
 export const url = (path) => new URL(path, ROOT).href;
@@ -38,7 +40,7 @@ export async function loadData() {
     } catch { /* brouillon illisible : on garde la version publiée */ }
   }
   const uploads = preview ? await loadUploads() : new Map();
-  state = { catalogue, settings, assets, preview, uploads };
+  state = { catalogue: typoDeep(catalogue), settings: typoDeep(settings), assets, preview, uploads };
   return state;
 }
 
@@ -140,7 +142,9 @@ export function imagesFor(p, motifId) {
 export function cardImage(p, motifId) {
   const set = imagesFor(p, motifId);
   const studio = set.list.find((i) => i.kind === "studio") || set.list[0];
-  return studio ? { src: studio.small || studio.src, srcset: studio.srcset } : { src: "", srcset: "" };
+  if (!studio) return { src: "", srcset: "", thumb: "" };
+  const src = studio.small || studio.src;
+  return { src, srcset: studio.srcset, thumb: studio.kind === "studio" ? src.replace("studio-600.webp", "studio-200.webp") : src }; // thumb : pastilles, menus, recherche
 }
 
 export function sceneImage(p, motifId) {
@@ -162,6 +166,9 @@ export function motifImage(m) {
   if (m.type === "color" && m.color) return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${m.color}"/></svg>`)}`;
   return url(`assets/motifs/${m.id}.webp`);
 }
+
+/** Motif en grand, pour la page des motifs */
+export const motifLarge = (m) => (m && !m.type ? url(`assets/motifs/grand/${m.id}.webp`) : motifImage(m));
 
 export function swatchStyle(m) {
   if (!m) return "";

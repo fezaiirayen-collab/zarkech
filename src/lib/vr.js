@@ -12,7 +12,7 @@ export function makeRenderer() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9;
+  renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.xr.enabled = true;
@@ -26,7 +26,7 @@ export async function xrSupported() {
 /** Session VR avec déplacement : viser le sol avec la manette puis appuyer sur la gâchette */
 export function setupXR(renderer, scene, floorY = 0) {
   let base = null;
-  const marker = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffdb00 }));
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fd0dc }));
   marker.visible = false;
   scene.add(marker);
   const ray = new THREE.Raycaster();

@@ -1,5 +1,5 @@
 // Outils React partagés.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { cart, favorites } from "./lib/store.js";
 
 function eventStore(name, read) {
@@ -33,24 +33,6 @@ export function useInstall() {
     return isIOS() ? "ios" : null;
   };
   return { can, prompt };
-}
-
-/** Apparition douce au défilement (respecte « réduire les animations ») */
-export function useReveal() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) { el.classList.add("is-in"); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add("is-in"); io.disconnect(); } }, { rootMargin: "0px 0px -8% 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return ref;
-}
-
-export function useTitle(title) {
-  useEffect(() => { document.title = title ? `${title} · Zarkech` : "Zarkech · Verre imprimé en couleurs"; }, [title]);
 }
 
 export const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

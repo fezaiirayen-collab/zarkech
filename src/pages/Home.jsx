@@ -1,250 +1,234 @@
-// Accueil : le verre s'imprime sous vos yeux, puis la collection s'ouvre.
+// Accueil : grandes photos en mosaïque ; sur la première, toucher un duo de motifs réimprime le verre.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-const HeroGlass = lazy(() => import("../hero/HeroGlass.jsx"));
-import ProductCard, { styleOf } from "../components/ProductCard.jsx";
-import { Icon, Reveal } from "../components/ui.jsx";
-import { products, product, categories, motif, swatchStyle, sceneImage, cardImage, imagesFor, productUrl, service, settings, url, data } from "../lib/data.js";
+import ProductCard from "../components/ProductCard.jsx";
+import Rail from "../components/Rail.jsx";
+import Reprint from "../components/Reprint.jsx";
+import { Icon, styleOf } from "../components/ui.jsx";
+import { products, product, categories, category, motif, motifImage, swatchStyle, sceneImage, cardImage, productUrl, service, settings, url } from "../lib/data.js";
+import { DUOS, duoImage, pieces, pieceImage, focus, motifOrder, motifScene, motifVif } from "../lib/pieces.js";
 import { channels } from "../lib/order.js";
-import { useTitle, prefersReducedMotion } from "../hooks.js";
+import { prefersReducedMotion } from "../hooks.js";
 
-const HERO_MOTIFS = ["zellige", "marbre-noir", "lagon", "sidi-bou", "sahara", "margoum", "jasmin", "marbre-vert"];
+const Plaque = lazy(() => import("../hero/Plaque.jsx"));
+const PLAQUE = ["zellige", "marbre-noir", "lagon", "sidi-bou", "sahara", "margoum", "jasmin"];
+const Arrow = () => <Icon name="arrow-right" />;
+const Go = () => <span className="round round-line" aria-hidden="true"><Icon name="arrow-right" /></span>;
 
-function Hero() {
-  const list = HERO_MOTIFS.map(motif).filter(Boolean);
-  const [m, setM] = useState(list[0]?.id);
-  const [status, setStatus] = useState({ motif: list[0]?.id, printing: true });
-  const [failed, setFailed] = useState(false);
-  const touched = useRef(false);
+/** Choix exclusif au clavier comme à la souris (flèches gauche et droite) */
+const arrows = (list, value, pick) => (e) => {
+  const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const i = (list.indexOf(value) + d + list.length) % list.length;
+  pick(list[i]);
+  e.currentTarget.querySelectorAll('[role="radio"]')[i]?.focus();
+};
 
-  // tant que personne ne choisit, un nouveau motif s'imprime toutes les quelques secondes
+function Lead() {
+  const duos = useMemo(() => DUOS.filter((d) => d.every(motif)), []);
+  const [i, setI] = useState(0), [busy, setBusy] = useState(false);
+  const touched = useRef(false), im = duoImage(duos[i]), name = duos[i].map((m) => motif(m).name).join(" et ");
+  // démonstration : deux changements, puis la photo attend le visiteur
   useEffect(() => {
-    if (prefersReducedMotion() || failed) return;
-    const id = setInterval(() => {
-      if (touched.current || document.hidden) return;
-      setM((cur) => list[(list.findIndex((x) => x.id === cur) + 1) % list.length].id);
-    }, 5200);
+    if (prefersReducedMotion() || duos.length < 2) return;
+    let n = 0;
+    const id = setInterval(() => { if (touched.current || n >= 2) return clearInterval(id); if (!document.hidden && scrollY < innerHeight * 0.6) { n++; setI((v) => (v + 1) % duos.length); } }, 4200);
     return () => clearInterval(id);
-  }, [failed]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const pick = (id) => { touched.current = true; setM(id); };
-  const keys = (e) => {
-    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
-    e.preventDefault();
-    const i = list.findIndex((x) => x.id === m);
-    const next = list[(i + (e.key === "ArrowRight" ? 1 : list.length - 1)) % list.length];
-    pick(next.id);
-    e.currentTarget.querySelector(`[data-m="${next.id}"]`)?.focus();
-  };
-  const name = motif(status.motif)?.name || "";
-
+  }, [duos]);
+  const pick = (d) => { touched.current = true; setI(duos.indexOf(d)); };
   return (
-    <section className="hero3d" aria-labelledby="hero-title">
-      {failed
-        ? <div className="hero3d-canvas hero3d-fallback" style={{ backgroundImage: `url(${url(`assets/prints/${m}.webp`)})` }} aria-hidden="true" />
-        : <Suspense fallback={<div className="hero3d-canvas" aria-hidden="true" />}><HeroGlass motif={m} onStatus={setStatus} onFail={() => setFailed(true)} /></Suspense>}
-      <div className="container hero3d-inner">
-        <div className="hero3d-copy">
-          <h1 id="hero-title" className="hero3d-title">Le verre,<br />imprimé<br />en couleurs.</h1>
-          <p className="hero3d-lead">Tables, parois de douche, portes, tableaux et échiquiers. L'impression numérique rend le verre coloré et opaque : choisissez un motif et regardez-le s'imprimer.</p>
-          <div className="hero3d-actions">
-            <Link className="btn btn-primary btn-lg" to="/boutique">Voir la boutique <Icon name="arrow-right" /></Link>
-            <Link className="btn btn-outline-light btn-lg" to="/showroom"><Icon name="vr" />Showroom VR</Link>
+    <div className="lead">
+      <Link className="lead-photo" to={pieces().some((r) => r.id === "salon") ? `/pieces/salon?motif=${duos[i].join("--")}` : "/boutique"}>
+        <Reprint src={im.src} srcSet={im.srcset} sizes="(min-width: 960px) 50vw, 100vw" eager position="38% 45%" onState={setBusy} alt={`Salon : table basse en ${motif(duos[i][0]).name} et triptyque en ${motif(duos[i][1]).name}`} />
+        <span className="etiquette">Rendu 3D</span>
+      </Link>
+      <div className="lead-panneau sur-encre">
+        <h1>Le verre, imprimé en couleurs</h1>
+        <p>Touchez un duo de motifs : la table et le triptyque se réimpriment.</p>
+        <div className="lead-row">
+          <div className="duos-wrap">
+            <span className="duo-caption">{name}</span>
+            <div className="duos" role="radiogroup" aria-label="Duo de motifs" onKeyDown={arrows(duos, duos[i], pick)}>
+              {duos.map((d, k) => (
+                <button key={d.join()} type="button" className="duo" role="radio" aria-checked={k === i} tabIndex={k === i ? 0 : -1} aria-label={d.map((m) => motif(m).name).join(" et ")} title={d.map((m) => motif(m).name).join(" et ")} onClick={() => pick(d)}>
+                  <i style={{ backgroundImage: `url(${motifImage(motif(d[0]))})` }} /><i style={{ backgroundImage: `url(${motifImage(motif(d[1]))})` }} />
+                </button>
+              ))}
+            </div>
           </div>
+          <Link className="btn btn-light" to="/boutique">Voir les produits <Arrow /></Link>
         </div>
-        <div className="hero3d-picker">
-          <p className="hero3d-status" aria-live="polite"><span className={`dot ${status.printing ? "busy" : ""}`} />{status.printing ? `Impression · ${name}` : `${name} · imprimé sur verre`}</p>
-          <div className="swatches on-dark" role="radiogroup" aria-label="Choisir le motif imprimé sur la plaque" onKeyDown={keys}>
-            {list.map((x) => (
-              <button key={x.id} data-m={x.id} type="button" className="swatch" role="radio" aria-checked={x.id === m} tabIndex={x.id === m ? 0 : -1} aria-label={x.name} style={styleOf(swatchStyle(x))} onClick={() => pick(x.id)} />
-            ))}
-          </div>
-        </div>
+        <p className="visually-hidden" role="status">{busy ? "Impression en cours" : name}</p>
       </div>
-      <a className="hero3d-scroll" href="#collection" aria-label="Découvrir la collection"><Icon name="chevron-down" /></a>
-    </section>
+    </div>
   );
 }
 
-function MotifRibbon() {
-  const list = data().catalogue.motifs.filter((m) => !m.id.startsWith("echecs-"));
-  const row = list.map((m) => (
-    <Link key={m.id} className="ribbon-item" to={`/boutique?q=${encodeURIComponent(m.name)}`} tabIndex={-1}>
-      <span className="swatch" style={styleOf(swatchStyle(m))} />{m.name}
+function Tile({ className = "", to, p, m, title, sub, sizes }) {
+  const im = p && sceneImage(p, m || p.defaultMotif);
+  if (!im) return null;
+  return (
+    <Link className={`tile ${className}`} to={to}>
+      <img src={im.small || im.src} srcSet={im.srcset || undefined} sizes={sizes} alt="" width="1600" height="1200" style={{ objectPosition: focus(p.id) }} />
+      <span className="tile-text"><span><strong>{title}</strong>{sub && <span className="sous">{sub}</span>}</span><Arrow /></span>
     </Link>
-  ));
-  return (
-    <section className="ribbon" aria-label="Nos motifs imprimés">
-      <div className="ribbon-track">{row}<span aria-hidden="true" className="ribbon-copy">{row}</span></div>
-    </section>
   );
 }
+const counts = (p) => `${p.sizes.length} tailles, ${p.motifs.length} motifs`;
 
-function Categories() {
+function Motifs() {
+  const all = products(), list = motifOrder.filter((id) => id !== "brume").map((id) => ({ m: motif(id), s: motif(id) && motifScene(id, all), n: all.filter((p) => p.motifs.includes(id)).length })).filter((x) => x.m && x.s);
   return (
-    <Reveal as="section" className="container section" id="collection" aria-labelledby="cats-title">
-      <div className="section-head">
-        <div>
-          <h2 id="cats-title" className="t-heading">Cinq familles, une même idée</h2>
-          <p className="muted">Toutes nos pièces sont en verre imprimé en couleurs.</p>
-        </div>
-        <Link className="link-arrow only-desktop" to="/boutique">Toute la boutique <Icon name="arrow-right" /></Link>
-      </div>
-      <div className="bento">
-        {categories().map((c, i) => {
-          const list = products().filter((p) => p.category === c.id);
-          const lead = list.find((p) => p.featured) || list[0];
-          const s = lead && sceneImage(lead, lead.defaultMotif);
-          return (
-            <Link key={c.id} className={`media-card bento-${i}`} to={`/boutique?cat=${c.id}`}>
-              {s && <img src={s.small || s.src} srcSet={s.srcset} sizes="(min-width: 960px) 50vw, 100vw" alt="" loading="lazy" width="1600" height="1000" />}
-              <span className="media-text"><span className="bento-count">{list.length} pièce{list.length > 1 ? "s" : ""}</span><h3>{c.name}</h3></span>
-              <span className="bento-go" aria-hidden="true"><Icon name="arrow-right" /></span>
-            </Link>
-          );
-        })}
-      </div>
-    </Reveal>
-  );
-}
-
-function SeeBefore() {
-  const p = product("paroi-walk-in") || products()[0];
-  const imgs = imagesFor(p, p.defaultMotif).list;
-  const pick = (k) => imgs.find((i) => i.kind === k) || imgs[0];
-  const steps = [
-    { k: "studio", icon: "image", t: "Les photos", d: "Vue d'ensemble, motif à plat, détail du verre et mise en situation : quatre images par motif." },
-    { k: "detail", icon: "rotate", t: "La 3D à 360°", d: "Tournez la pièce, approchez-vous des fixations et du chant du verre." },
-    { k: "scene", icon: "ar", t: "Chez vous, à taille réelle", d: "Avec la caméra du téléphone, la paroi ou la table se pose dans votre pièce, dans la taille choisie." },
-    { k: "face", icon: "vr", t: "En visite VR", d: "Entrez dans une pièce aménagée autour du produit, ou dans notre showroom virtuel." },
-  ];
-  const [active, setActive] = useState(0);
-  const refs = useRef([]);
-  useEffect(() => {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setActive(Number(e.target.dataset.i)); }), { rootMargin: "-45% 0px -45% 0px" });
-    refs.current.forEach((r) => r && io.observe(r));
-    return () => io.disconnect();
-  }, []);
-  return (
-    <section className="container section story" aria-labelledby="story-title">
-      <div className="story-media">
-        {steps.map((s, i) => { const im = pick(s.k); return im && <img key={s.k} className={i === active ? "on" : ""} src={im.small || im.src} srcSet={im.srcset} sizes="(min-width: 960px) 50vw, 100vw" alt={i === active ? `${p.name} : ${s.t.toLowerCase()}` : ""} loading="lazy" />; })}
-        <span className="render-note">Rendu 3D</span>
-        <Link className="story-cta btn btn-primary" to={productUrl(p) + (productUrl(p).includes("?") ? "&" : "?") + "vue=3d"}>Essayer sur la {p.name.toLowerCase()}</Link>
-      </div>
-      <div className="story-steps">
-        <h2 id="story-title" className="t-heading">Voyez la pièce avant de la commander</h2>
-        {steps.map((s, i) => (
-          <div key={s.k} className={`story-step ${i === active ? "on" : ""}`} data-i={i} ref={(r) => (refs.current[i] = r)}>
-            <span className="round"><Icon name={s.icon} /></span>
-            <div><h3>{s.t}</h3><p>{s.d}</p></div>
-            {pick(s.k) && <img className="story-inline" src={pick(s.k).small || pick(s.k).src} alt="" loading="lazy" />}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function OneMotif() {
-  const pickBest = useMemo(() => {
-    const counts = new Map();
-    for (const p of products()) for (const m of p.motifs) if (!m.startsWith("echecs")) counts.set(m, (counts.get(m) || 0) + 1);
-    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  }, []);
-  if (!pickBest || pickBest[1] < 3) return null;
-  const m = motif(pickBest[0]);
-  const list = products().filter((p) => p.motifs.includes(m.id)).slice(0, 6);
-  return (
-    <Reveal as="section" className="section rail-section" aria-labelledby="one-title">
-      <div className="container section-head">
-        <div>
-          <h2 id="one-title" className="t-heading">{m.name}, d'une pièce à l'autre</h2>
-          <p className="muted measure">Le même motif imprimé sur une table, une paroi, une porte ou un tableau. Chaque pièce reçoit son tirage, à sa taille.</p>
-        </div>
-      </div>
-      <div className="rail">
-        {list.map((p) => { const img = cardImage(p, m.id); return (
-          <Link key={p.id} className="rail-card" to={productUrl(p, m.id)}>
-            <img src={img.src} srcSet={img.srcset} sizes="(min-width: 960px) 26vw, 72vw" alt={`${p.name} en ${m.name}`} loading="lazy" width="600" height="600" />
-            <span>{p.name}</span>
+    <section className="container section" aria-labelledby="motifs-t">
+      <Rail className="motifs-rail" label="Motifs" head={<h2 id="motifs-t" className="t-h2">Choisir par motif</h2>}>
+        <Link className="lead-card" to="/motifs"><strong>Tous nos motifs, du marbre au zellige</strong><Go /></Link>
+        {list.map(({ m, s, n }) => (
+          <Link key={m.id} className="mini" to={`/boutique?motif=${m.id}`}>
+            <span className="photo"><img src={s.image.small || s.image.src} alt="" loading="lazy" width="800" height="600" style={{ objectPosition: s.position }} /></span>
+            <span className="bas"><strong>{m.name}</strong><span className="muted num">{n} produit{n > 1 ? "s" : ""}</span></span>
           </Link>
-        ); })}
+        ))}
+      </Rail>
+    </section>
+  );
+}
+
+function Vitrine() {
+  const tabs = [{ id: "", name: "Sélection" }, ...categories().map((c) => ({ id: c.id, name: c.short || c.name }))];
+  const [tab, setTab] = useState(""), list = products().filter((p) => (tab ? p.category === tab : p.featured)), demo = product("table-basse-medina") || products()[0], im = demo && sceneImage(demo, demo.defaultMotif);
+  return (
+    <section className="container section" aria-labelledby="prod-t">
+      <div className="section-head"><h2 id="prod-t" className="t-h2">Nos produits</h2><Link className="link" to={tab ? `/boutique?cat=${tab}` : "/boutique"}>Tout voir <Arrow /></Link></div>
+      <div className="chip-row" role="tablist" aria-label="Rayons" style={{ marginBottom: 20 }} onKeyDown={arrows(tabs.map((t) => t.id), tab, setTab)}>
+        {tabs.map((t) => <button key={t.id || "sel"} type="button" className="chip" role="tab" aria-selected={tab === t.id} aria-controls="prod-liste" tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}>{t.name}</button>)}
       </div>
-    </Reveal>
+      <div className="vitrine">
+        <div id="prod-liste" role="tabpanel" style={{ minWidth: 0 }}>
+          <Rail key={tab || "sel"} className="produits-rail" label="Produits">{list.map((p) => <ProductCard key={p.id} p={p} sizes="(min-width: 640px) 232px, 62vw" />)}</Rail>
+        </div>
+        {im && (
+          <Link className="affiche" to={`${productUrl(demo)}?vue=3d`}>
+            <span className="photo"><img src={im.small} alt="" loading="lazy" width="800" height="600" style={{ objectPosition: focus(demo.id) }} /></span>
+            <span className="bas"><strong>Essayez chez vous, à taille réelle</strong><p>Avec la caméra du téléphone, la table, la porte ou la paroi s'affiche dans votre maison.</p><Go /></span>
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Impression() {
+  const list = PLAQUE.filter(motif);
+  const [m, setM] = useState(list[0]), [status, setStatus] = useState({ motif: list[0], printing: false }), [near, setNear] = useState(false), [failed, setFailed] = useState(false), box = useRef(null);
+  useEffect(() => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "300px" }); io.observe(box.current); return () => io.disconnect(); }, []);
+  const fallback = <div className="plaque-secours" style={{ backgroundImage: `url(${url(`assets/prints/${m}.webp`)})` }} aria-hidden="true" />;
+  return (
+    <section className="section" aria-labelledby="imp-t">
+      <div className="coupe sur-encre">
+        <div className="scene" ref={box}><div className="plaque">{failed ? fallback : near ? <Suspense fallback={fallback}><Plaque motif={m} onStatus={setStatus} onFail={() => setFailed(true)} /></Suspense> : fallback}</div></div>
+        <div className="texte">
+          <h2 id="imp-t" className="t-h1">Regardez-le s'imprimer</h2>
+          <p>L'impression numérique couvre le verre : il devient coloré et opaque. Choisissez un motif, tournez la plaque du doigt.</p>
+          <div className="swatches" role="radiogroup" aria-label="Motif imprimé sur la plaque" onKeyDown={arrows(list, m, setM)}>
+            {list.map((id) => <button key={id} type="button" className="swatch" role="radio" aria-checked={id === m} tabIndex={id === m ? 0 : -1} aria-label={motif(id).name} style={styleOf(swatchStyle(motif(id)))} onClick={() => setM(id)} />)}
+          </div>
+          <p className="etat" role="status"><i className={status.printing ? "actif" : ""} />{status.printing ? `Impression : ${motif(status.motif)?.name}` : motif(m)?.name}</p>
+          <Link className="btn btn-outline-light" to="/savoir-faire">Comment on imprime</Link>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default function Home() {
-  useTitle("");
-  const featured = products().filter((p) => p.featured).slice(0, 8);
-  const tri = product("triptyque") || product("tableau-paysage");
-  const triImg = tri && sceneImage(tri, tri.defaultMotif);
-  const end = product("table-hammamet") || products()[1];
-  const endImg = end && sceneImage(end, end.defaultMotif);
-  const ch = channels();
-  const how = [ch.whatsapp && "WhatsApp", ch.email && "e-mail"].filter(Boolean).join(" ou ") || "message";
-  const reception = [service("pickup") && `${service("pickup").label.toLowerCase()} (${service("pickup").text.replace(/\.$/, "").toLowerCase()})`, service("delivery") && service("delivery").label.toLowerCase()].filter(Boolean).join(" ou ");
-  const steps = [
-    ["Choisissez", "Le produit, le motif ou votre image, et la taille. Vérifiez le rendu en 3D et chez vous."],
-    ["Envoyez", `Le panier prépare le récapitulatif complet, envoyé par ${how}.`],
-    ["Nous confirmons", settings().ordering?.note || "Nous vous recontactons pour confirmer la commande."],
-    ["Recevez", reception ? `Au choix : ${reception}.` : "Retrait ou livraison, à convenir ensemble."],
-  ];
+  const walk = product("paroi-walk-in"), hamm = product("table-hammamet"), door = product("porte-battante"), chess = product("jeu-echecs-medina") || product("echiquier-verre");
+  const slide = product("porte-douche-coulissante"), barn = product("porte-coulissante-applique"), tri = product("triptyque"), cat = (id) => `/boutique?cat=${id}`;
+  const rooms = pieces(), pick = (...ids) => ids.map((id) => rooms.find((r) => r.id === id)).filter(Boolean);
+  const ch = channels(), how = [ch.whatsapp && "WhatsApp", ch.email && "e-mail"].filter(Boolean).join(" ou ") || "message";
+  const P = service("pickup"), L = service("delivery"), C = service("customSize"), I = service("customImage");
+  const blocs = [
+    P && { t: `${P.label} : ${P.text.replace(/\.$/, "").toLowerCase()}`, s: "Vous venez chercher votre commande quand elle est prête.", to: "/savoir-faire#reception", c: "--sidi" },
+    L && { t: L.label, s: L.text, to: "/savoir-faire#reception", c: "--margoum" },
+    C && { t: C.label, s: `${C.text} Nos conseils pour bien mesurer.`, to: "/conseils", c: "--sahara" },
+    I && { t: "Votre photo ou votre logo sur verre", s: "Ajoutez l'image et voyez l'aperçu tout de suite.", to: "/personnaliser", c: "--aqua", k: "var(--encre)" },
+    { t: "Le showroom se visite en VR", s: "Tous les produits à taille réelle, sur écran ou avec un casque.", to: "/showroom", c: "--verre" },
+  ].filter(Boolean).slice(0, 4);
+  const recep = [P && P.label.toLowerCase(), L && L.label.toLowerCase()].filter(Boolean).join(" ou ");
   return (
     <>
-      <Hero />
-      <MotifRibbon />
-      <Categories />
-      <SeeBefore />
-      <OneMotif />
-      <Reveal as="section" className="container section" aria-labelledby="sel-title">
-        <div className="section-head">
-          <div><h2 id="sel-title" className="t-heading">Sélection</h2><p className="muted">Touchez les pastilles : l'image prend le motif.</p></div>
-          <Link className="link-arrow only-desktop" to="/boutique">Tout voir <Icon name="arrow-right" /></Link>
+      <nav className="container cats" aria-label="Rayons">
+        {categories().map((c) => { const p = products().find((x) => x.category === c.id); return <Link key={c.id} className="cat" to={cat(c.id)}>{p && <img src={cardImage(p, motifVif(p)).thumb} alt="" width="38" height="38" />}{c.short || c.name}</Link>; })}
+        {I && <Link className="cat" to="/personnaliser"><span className="rond"><Icon name="image" /></span>Votre image</Link>}
+        <Link className="cat" to="/showroom"><span className="rond"><Icon name="vr" /></span>Showroom VR</Link>
+        <Link className="cat" to="/conseils"><span className="rond"><Icon name="ruler" /></span>Bien mesurer</Link>
+      </nav>
+
+      <section className="container" aria-label="À la une">
+        <div className="mosaic">
+          <Lead />
+          {hamm && <Tile className="m1" to={productUrl(hamm)} p={hamm} title="Table Hammamet" sub={counts(hamm)} sizes="(min-width: 960px) 32vw, 50vw" />}
+          {walk && <Tile className="m2" to={cat("douche")} p={walk} title="Une douche en couleur, à l'abri des regards" sizes="(min-width: 960px) 32vw, 50vw" />}
+          {door && <Tile className="m3" to={cat("portes")} p={door} title="Des portes qu'on remarque" sizes="(min-width: 960px) 32vw, 50vw" />}
+          {chess && <Tile className="m4" to={productUrl(chess)} p={chess} title={chess.name} sub="Plateau imprimé, 32 pièces en verre" sizes="(min-width: 960px) 32vw, 50vw" />}
         </div>
-        <div className="grid-products">{featured.map((p, i) => <ProductCard key={p.id} p={p} eager={i < 2} />)}</div>
-      </Reveal>
-      {service("customImage") && (
-        <Reveal as="section" className="container section" aria-labelledby="perso-title">
-          <div className="close-band">
-            <div className="cta-card pink-card">
-              <div className="stack"><h2 id="perso-title" className="t-heading">Votre image sur verre</h2><p>Une photo, un logo, un dessin : nous l'imprimons sur la pièce de votre choix. Ajoutez votre image et voyez l'aperçu tout de suite.</p></div>
-              <Link className="cta-action" to="/personnaliser">Essayer avec mon image <span className="round"><Icon name="arrow-right" /></span></Link>
+      </section>
+
+      <Motifs />
+
+      <section className="container section" aria-labelledby="ray-t">
+        <h2 id="ray-t" className="visually-hidden">Trois rayons à découvrir</h2>
+        <div className="camps">
+          {[[slide, "olivier", "douche", "La douche prend de la couleur", "--verre"], [barn, "sahara", "portes", "Battante ou coulissante", "--sahara"], [tri, "marbre-noir", "tableaux", "Paysage, portrait, carré ou triptyque", "--encre"]].filter(([p]) => p).map(([p, m, c, t, col]) => {
+            const im = sceneImage(p, p.motifs.includes(m) ? m : p.defaultMotif);
+            return (
+              <Link key={c} className="camp" to={cat(c)} style={{ "--c": `var(${col})` }}>
+                <span className="photo"><img src={im.small || im.src} srcSet={im.srcset || undefined} sizes="(min-width: 760px) 40vw, 75vw" alt="" loading="lazy" width="1600" height="1200" style={{ objectPosition: focus(p.id) }} /></span>
+                <span className="panneau"><h3 className="t-h2">{t}</h3><p>{category(c)?.description}</p><Go /></span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="container section" aria-labelledby="serv-t">
+        <h2 id="serv-t" className="t-h2" style={{ marginBottom: 20 }}>De l'atelier à chez vous</h2>
+        <div className="blocs">{blocs.map((b) => <Link key={b.t} className="bloc" to={b.to} style={{ "--c": `var(${b.c})`, "--t": b.k }}><span><strong>{b.t}</strong><span style={{ display: "block", marginTop: 8 }}>{b.s}</span></span><Go /></Link>)}</div>
+      </section>
+
+      <Vitrine />
+
+      <section className="container section" aria-labelledby="piec-t">
+        <div className="section-head"><h2 id="piec-t" className="t-h2">Des pièces à vivre</h2><Link className="link" to="/pieces">Toutes les pièces <Arrow /></Link></div>
+        <div className="edito">
+          {pick("chambre", "bureau", "coin-jeu").map((r, i) => {
+            const im = pieceImage(r);
+            return <Link key={r.id} className={`tile ${i ? "" : "grand"}`} to={`/pieces/${r.id}`}><img src={im.small} srcSet={im.srcset || undefined} sizes="(min-width: 960px) 50vw, 75vw" alt="" loading="lazy" width="1600" height="1200" style={{ objectPosition: r.lead ? focus(r.lead) : undefined }} /><span className="tile-text"><strong>{r.title}</strong><Arrow /></span></Link>;
+          })}
+        </div>
+      </section>
+
+      <Impression />
+
+      {I && (
+        <section className="container section" aria-labelledby="perso-t">
+          <div className="coupe claire">
+            <div className="scene"><img src={url("assets/votre-image.webp")} alt="Tableau en verre carré imprimé avec le logo Zarkech" loading="lazy" width="1600" height="1200" /><span className="etiquette">Rendu 3D</span></div>
+            <div className="texte">
+              <h2 id="perso-t" className="t-h1">Votre image sur verre</h2>
+              <p>Une photo de famille, le logo de votre café, un dessin : ajoutez le fichier et voyez-le aussitôt sur le produit de votre choix.</p>
+              <Link className="btn btn-ink" to="/personnaliser">Essayer avec mon image</Link>
             </div>
-            <Link className="media-card" to="/personnaliser">
-              {triImg && <img src={triImg.small || triImg.src} srcSet={triImg.srcset} sizes="(min-width: 960px) 64vw, 100vw" alt={`${tri.name} dans un salon`} loading="lazy" width="1600" height="1000" />}
-              <span className="render-note">Rendu 3D</span>
-            </Link>
           </div>
-        </Reveal>
+        </section>
       )}
-      <Reveal as="section" className="section" aria-labelledby="show-title">
-        <Link className="showroom-band" to="/showroom">
-          <img src={url("assets/showroom.webp")} alt="" loading="lazy" width="1600" height="800" />
-          <span className="container showroom-band-text">
-            <h2 id="show-title" className="t-display">Le showroom en VR</h2>
-            <p>Promenez-vous parmi toutes nos pièces, à taille réelle. Avec un casque VR, vous y entrez pour de bon.</p>
-            <span className="btn btn-primary">Entrer dans le showroom <Icon name="arrow-right" /></span>
-          </span>
-        </Link>
-      </Reveal>
-      <Reveal as="section" className="container section" aria-labelledby="steps-title">
-        <div className="section-head"><h2 id="steps-title" className="t-heading">Comment commander</h2></div>
-        <ol className="steps">{steps.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
-      </Reveal>
-      <Reveal as="section" className="container section" aria-labelledby="end-title">
-        <div className="close-band">
-          <div className="cta-card">
-            <h2 id="end-title" className="t-heading">Trouvez votre pièce</h2>
-            <Link className="cta-action" to="/boutique">Voir la boutique <span className="round"><Icon name="arrow-right" /></span></Link>
-          </div>
-          <Link className="media-card" to={end ? productUrl(end) : "/boutique"}>
-            {endImg && <img src={endImg.small || endImg.src} srcSet={endImg.srcset} sizes="(min-width: 960px) 64vw, 100vw" alt={`${end.name} dans une salle à manger`} loading="lazy" width="1600" height="1000" />}
-            <span className="render-note">Rendu 3D</span>
-          </Link>
-        </div>
-      </Reveal>
+
+      <section className="container section" aria-labelledby="cmd-t">
+        <h2 id="cmd-t" className="t-h2" style={{ marginBottom: 28 }}>Comment commander</h2>
+        <ol className="etapes">
+          {[["Choisissez", "Le produit, le motif et la taille. Vérifiez en 3D, puis chez vous avec la caméra."], ["Envoyez", `Le panier prépare un récapitulatif complet, envoyé par ${how}.`], ["Nous confirmons", settings().ordering?.note || "Nous vous recontactons pour confirmer la commande."], ["Recevez", recep ? `Au choix : ${recep}.` : "Retrait ou livraison, à convenir ensemble."]].map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}
+        </ol>
+      </section>
     </>
   );
 }

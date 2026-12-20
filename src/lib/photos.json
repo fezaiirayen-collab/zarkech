@@ -1,0 +1,94 @@
+{
+ "table-basse-carthage": {
+  "table": [
+   0.4243,
+   0.6131
+  ]
+ },
+ "table-basse-medina": {
+  "table": [
+   0.4241,
+   0.6016
+  ]
+ },
+ "table-hammamet": {
+  "table": [
+   0.512,
+   0.6307
+  ],
+  "art": [
+   0.6093,
+   0.1982
+  ]
+ },
+ "paroi-walk-in": {
+  "verre": [
+   0.2638,
+   0.5264
+  ]
+ },
+ "porte-douche-coulissante": {
+  "verre": [
+   0.2878,
+   0.5386
+  ]
+ },
+ "porte-battante": {
+  "verre": [
+   0.5079,
+   0.5245
+  ]
+ },
+ "porte-coulissante-applique": {
+  "verre": [
+   0.5726,
+   0.4858
+  ]
+ },
+ "tableau-paysage": {
+  "art": [
+   0.454,
+   0.4127
+  ]
+ },
+ "tableau-portrait": {
+  "verre": [
+   0.4797,
+   0.391
+  ]
+ },
+ "tableau-carre": {
+  "verre": [
+   0.4797,
+   0.3643
+  ]
+ },
+ "triptyque": {
+  "art": [
+   0.454,
+   0.3882
+  ]
+ },
+ "echiquier-verre": {
+  "verre": [
+   0.4435,
+   0.5161
+  ]
+ },
+ "jeu-echecs-medina": {
+  "verre": [
+   0.4591,
+   0.5671
+  ]
+ },
+ "accueil": {
+  "table": [
+   0.3522,
+   0.8193
+  ],
+  "art": [
+   0.3934,
+   0.2245
+  ]
+ }
+}

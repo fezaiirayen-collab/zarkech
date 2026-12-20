@@ -5,7 +5,7 @@ export function mockup(img, product, size, S = 1200) {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#f3f2ef";
+  ctx.fillStyle = "#eef1f1";
   ctx.fillRect(0, 0, S, S);
   const ps = printSize(product, size);
   const type = product.model.type;

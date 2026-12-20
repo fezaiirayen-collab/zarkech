@@ -51,7 +51,7 @@ export function orderText(code, lines, customer, reception) {
   out.push("");
   out.push(known ? `Total : ${formatPrice(sum)}` : `Total : à confirmer (${currency()})`);
   if (lines.some((l) => l.perso)) out.push("Je vous envoie mon image juste après ce message.");
-  return out.join("\n");
+  return out.join("\n").replace(/\u00a0/g, " "); // espaces simples : le message est relu par l'administration
 }
 
 export function whatsappLink(text) {

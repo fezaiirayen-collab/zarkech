@@ -4,10 +4,8 @@ import { Link } from "react-router-dom";
 import { Icon } from "../components/ui.jsx";
 import { cardImage, motif, priceLabel, productUrl } from "../lib/data.js";
 import { toast } from "../lib/ui.js";
-import { useTitle } from "../hooks.js";
 
 export default function Showroom() {
-  useTitle("Showroom VR");
   const wrap = useRef(null);
   const room = useRef(null);
   const [list, setList] = useState(null);
@@ -34,19 +32,19 @@ export default function Showroom() {
         {!list && !failed && <div className="showroom-loading">Ouverture du showroom…</div>}
         {failed && <div className="showroom-loading"><div className="stack" style={{ textAlign: "center" }}><p>Le showroom 3D n'a pas pu s'ouvrir sur cet appareil.</p><Link className="btn btn-primary" to="/boutique">Voir la boutique</Link></div></div>}
         <div className="showroom-top">
-          {hint && list && <span className="chip chip-glass">Glissez pour regarder, touchez une pièce</span>}
-          {xr && <button className="btn btn-primary btn-sm" type="button" onClick={() => room.current?.enterXR().catch(() => toast("Le casque VR n'a pas pu démarrer la visite."))}><Icon name="vr" />Entrer en VR</button>}
+          {hint && list && <span className="chip">Glissez pour regarder, touchez un produit</span>}
+          {xr && <button className="btn btn-ink btn-sm" type="button" onClick={() => room.current?.enterXR().catch(() => toast("Le casque VR n'a pas pu démarrer la visite."))}><Icon name="vr" />Entrer en VR</button>}
         </div>
         {list && (
           <div className="showroom-ui">
             {sel && (
               <div className="showroom-card">
-                <img src={img.src} alt="" width="64" height="64" />
+                <img src={img.thumb} alt="" width="64" height="64" />
                 <div><strong>{sel.name}</strong><span>{motif(sel.defaultMotif)?.name || ""} · {priceLabel(sel)}</span></div>
-                <Link className="btn btn-primary btn-sm" to={productUrl(sel)}>Voir la fiche</Link>
+                <Link className="btn btn-ink btn-sm" to={productUrl(sel)}>Voir la fiche</Link>
               </div>
             )}
-            <div className="chip-row" role="group" aria-label="Aller vers une pièce">
+            <div className="chip-row" role="group" aria-label="Aller vers un produit">
               {list.map((p) => <button key={p.id} type="button" className="chip" aria-pressed={sel?.id === p.id} onClick={() => room.current?.focus(p.id)}>{p.name}</button>)}
             </div>
           </div>

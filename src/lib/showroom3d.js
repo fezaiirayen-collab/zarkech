@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { products, motif, modelUrl, sizeOf } from "./data.js";
-import { environment, oakTexture, tileTexture, MAT, box, plant, woodTable, rug, wall, HEIGHT, std } from "./atelier/rooms.js";
+import { environment, limestoneTexture, tileTexture, MAT, box, plant, woodTable, rug, wall, HEIGHT, std } from "./atelier/rooms.js";
 import { makeRenderer, setupXR, enterXR, xrSupported } from "./vr.js";
 
 /**
@@ -32,8 +32,8 @@ if (doorH) holes.push({ a: -4.2, y: 0, w: doorH.w / 100 + 0.012, h: doorH.h / 10
 if (barn) holes.push({ a: -1.3, y: 0, w: barn.w / 100 - 0.06, h: barn.h / 100 - 0.04 });
 
 const hall = new THREE.Group();
-const floorTex = oakTexture();
-floorTex.repeat.set((X1 - X0) / 2, (Z1 - Z0) / 2);
+const floorTex = limestoneTexture();
+floorTex.repeat.set((X1 - X0) / 2.4, (Z1 - Z0) / 2.4);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), std(0xffffff, 0.55, { map: floorTex }));
 floor.rotation.x = -Math.PI / 2;
 floor.position.set(0, 0, (Z0 + Z1) / 2);

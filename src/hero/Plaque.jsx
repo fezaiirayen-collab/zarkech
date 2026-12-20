@@ -1,13 +1,14 @@
-// Scène d'ouverture : une plaque de verre clair, une tête d'impression jaune la balaie
-// et le motif choisi s'imprime au dos du verre. C'est le principe de Zarkech, en direct.
+// Plaque de verre en 3D : une tête d'impression, inclinée comme la fente du logo, la traverse
+// et le motif choisi s'imprime au dos du verre.
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { url } from "../lib/data.js";
 
 const W = 0.9, H = 1.35, T = 0.012; // plaque de 60 × 90 cm à l'échelle de la scène
+const PHI = Math.atan(0.7855), REACH = W / 2 + (H / 2) * 0.7855; // pente du logo
 
-export default function HeroGlass({ motif, onStatus, onFail }) {
+export default function Plaque({ motif, onStatus, onFail }) {
   const box = useRef(null);
   const api = useRef(null);
 
@@ -51,7 +52,7 @@ export default function HeroGlass({ motif, onStatus, onFail }) {
     const printGeo = new THREE.PlaneGeometry(W - 0.002, H - 0.002);
     const matA = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, envMapIntensity: 0.4, transparent: false });
     const matB = matA.clone();
-    const localPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), -W);
+    const localPlane = new THREE.Plane(new THREE.Vector3(-Math.cos(PHI), Math.sin(PHI), 0), -REACH);
     const worldPlane = new THREE.Plane();
     matB.clippingPlanes = [worldPlane];
     const printA = new THREE.Mesh(printGeo, matA);
@@ -65,9 +66,10 @@ export default function HeroGlass({ motif, onStatus, onFail }) {
     group.add(printA, printB);
     // tête d'impression
     const head = new THREE.Group();
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.034, H + 0.12, 0.05), new THREE.MeshStandardMaterial({ color: 0xffdb00, emissive: 0xffdb00, emissiveIntensity: 0.55, roughness: 0.35 }));
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, H / Math.cos(PHI) + 0.14, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe6f6fa, emissiveIntensity: 0.95, roughness: 0.3 }));
     bar.position.z = T / 2 + 0.04;
-    const glow = new THREE.PointLight(0xffdb00, 0, 1.2, 2);
+    head.rotation.z = -PHI;
+    const glow = new THREE.PointLight(0xd9f1f6, 0, 1.2, 2);
     glow.position.z = 0.2;
     head.add(bar, glow);
     head.visible = false;
@@ -125,8 +127,7 @@ export default function HeroGlass({ motif, onStatus, onFail }) {
       camera.updateProjectionMatrix();
       const visH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const visW = visH * camera.aspect;
-      if (camera.aspect > 1.05) layout = { x: visW * 0.2, y: visH * 0.04, s: Math.min(1, (visH * 0.66) / H) };
-      else layout = { x: 0, y: visH * 0.235, s: Math.min(0.62, (visW * 0.6) / W, (visH * 0.35) / H) };
+      layout = { x: 0, y: 0, s: Math.min(1.1, (visH * 0.74) / H, (visW * 0.62) / W) };
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
@@ -153,11 +154,11 @@ export default function HeroGlass({ motif, onStatus, onFail }) {
 
       if (sweep) {
         const k = Math.min(1, (now - sweep.t0) / sweep.dur), e = ease(k);
-        const x = -W / 2 - 0.04 + e * (W + 0.08);
+        const x = -REACH - 0.05 + e * (REACH * 2 + 0.1);
         head.visible = !reduced && k < 1;
         head.position.x = x;
         glow.intensity = Math.sin(k * Math.PI) * 1.4;
-        localPlane.constant = x; // garde ce qui est à gauche de la tête
+        localPlane.constant = x * Math.cos(PHI); // garde ce qui est à gauche de la tête
         if (k >= 1) {
           matA.map = matB.map; matA.needsUpdate = true;
           printA.visible = true; printB.visible = false;

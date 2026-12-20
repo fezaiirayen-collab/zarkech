@@ -1,11 +1,12 @@
 // Service worker Zarkech (application React) : l'application reste utilisable hors connexion après une première visite.
-// Navigation : réseau d'abord, sinon la coquille index.html en cache (toutes les adresses sont gérées par l'application).
+// Navigation : réseau d'abord, sinon la page gardée, sinon l'accueil (l'application affiche la bonne adresse).
 // Code de l'application (app/, noms avec empreinte) et images : cache d'abord. Données : réseau d'abord.
 // Pensez à changer VERSION à chaque publication importante.
-const VERSION = "zarkech-2026-12-20-react";
-const CORE = `${VERSION}-core`, ASSETS = "zarkech-assets", CDN = "zarkech-cdn";
+const VERSION = "zarkech-2026-12-20-verre";
+// les photos et modèles 3D ont été refaits : nouveau cache, l'ancien est vidé
+const CORE = `${VERSION}-core`, ASSETS = "zarkech-assets-2", CDN = "zarkech-cdn";
 const CORE_FILES = ["./", "index.html", "offline.html", "manifest.webmanifest", "data/catalogue.json", "data/settings.json", "data/assets.json",
-  "assets/icons/favicon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png"];
+  "assets/icons/favicon.svg", "assets/logo/symbole.svg", "assets/logo/logo.svg", "assets/logo/logo-clair.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -18,7 +19,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith("zarkech-") && (key.includes("-core") || key.includes("-pages")) && key !== CORE) await caches.delete(key);
+      if (key.startsWith("zarkech-") && ![CORE, ASSETS, CDN].includes(key)) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -42,18 +43,14 @@ async function networkFirst(req, cacheName) {
 }
 
 async function shell(req) {
-  // GitHub Pages répond 404 (avec l'application) pour /produit/… : on garde la coquille à jour à part.
-  const cache = await caches.open(CORE);
+  // chaque page est pré-écrite ; toutes contiennent l'application, qui affiche la bonne adresse
+  const cache = await caches.open(CORE), key = new URL(req.url).pathname;
   try {
     const res = await fetch(req);
-    if (res.ok || res.status === 404) {
-      const copy = res.clone();
-      const body = await copy.text();
-      if (body.includes('id="root"')) cache.put("index.html", new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
-    }
+    if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) cache.put(key, res.clone());
     return res;
   } catch {
-    return (await cache.match("index.html")) || (await cache.match("offline.html")) || Response.error();
+    return (await cache.match(key)) || (await cache.match("index.html")) || (await cache.match("offline.html")) || Response.error();
   }
 }
 

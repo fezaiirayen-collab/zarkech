@@ -51,12 +51,10 @@ const P = {
 export function injectSprite() {
   if (document.getElementById("zk-sprite")) return;
   const symbols = Object.entries(P).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${d}</symbol>`).join("");
-  const mark = '<symbol id="i-logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#111"/><path fill="#ffdb00" d="M14 14h36v7L25 43h25v7H14v-7l25-22H14z"/></symbol>';
-  document.body.insertAdjacentHTML("afterbegin", `<svg id="zk-sprite" width="0" height="0" style="position:absolute" aria-hidden="true">${symbols}${mark}</svg>`);
+  document.body.insertAdjacentHTML("afterbegin", `<svg id="zk-sprite" width="0" height="0" style="position:absolute" aria-hidden="true">${symbols}</svg>`);
 }
 
 export const icon = (name, cls = "icon") => `<svg class="${cls}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
-export const logo = () => '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-logo"/></svg>';
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]);

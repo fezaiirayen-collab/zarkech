@@ -4,8 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { loadData, url } from "./lib/data.js";
 import { injectSprite } from "./lib/ui.js";
-import "./styles/base.css";
-import "./styles/modern.css";
+import "./styles/zarkech.css";
 
 injectSprite(); // icônes partagées (aussi utilisées par les modules 3D, VR et réalité augmentée)
 await loadData();

@@ -227,6 +227,7 @@ function viewDashboard(main) {
   if (!c.whatsapp && !c.email) alerts.push(`Ajoutez votre numéro WhatsApp ou votre e-mail : sans eux, les clients ne peuvent pas envoyer de commande. <a href="#parametres">Paramètres</a>`);
   if (noPrice.length) alerts.push(`${noPrice.length} produit${noPrice.length > 1 ? "s" : ""} sans prix : le site affiche « Prix sur demande ». <a href="#produits">Ajouter les prix</a>`);
   if (!S.set.shop?.address && !S.set.shop?.city) alerts.push(`L'adresse de l'atelier n'est pas renseignée (utile pour le retrait). <a href="#parametres">Paramètres</a>`);
+  if (!S.set.legal?.terms) alerts.push(`Les conditions de vente sont vides (paiement, délais, retours) : la page n'apparaît pas sur le site. <a href="#parametres">Paramètres</a>`);
   if (todo.length) alerts.push(`${todo.length} produit${todo.length > 1 ? "s" : ""} sans fichiers 3D ou images générés pour certaines tailles ou certains motifs. <a href="#publier">Voir quoi faire</a>`);
   if (dirty()) alerts.push(`Des modifications ne sont pas encore en ligne. <a href="#publier">Publier</a>`);
   main.innerHTML = `
@@ -537,7 +538,7 @@ function viewSettings(main) {
   main.innerHTML = `
     <div class="admin-head"><div><h1>Paramètres</h1><p class="help">Tout ce qui est vide n'apparaît pas sur le site.</p></div></div>
     <section class="panel"><h2>Boutique</h2><div class="grid-2">
-      ${field("Nom", "shop.name", s)}${field("Phrase d'accroche", "shop.tagline", s)}
+      ${field("Nom", "shop.name", s)}${field("Adresse du site", "shop.url", s, { type: "url", placeholder: "https://…" })}
       ${field("Adresse de l'atelier", "shop.address", s)}${field("Ville", "shop.city", s)}
       ${field("Lien Google Maps", "shop.mapUrl", s, { type: "url", placeholder: "https://maps.app.goo.gl/…" })}${field("Horaires", "shop.hours", s, { placeholder: "Du lundi au samedi, 9 h à 18 h" })}
     </div></section>
@@ -559,6 +560,7 @@ function viewSettings(main) {
     </div></section>
     <section class="panel"><h2>Mentions légales</h2><div class="grid-2">
       ${field("Raison sociale", "legal.company", s)}${field("Matricule fiscal", "legal.taxId", s)}${field("Registre (RNE)", "legal.rne", s)}${field("Hébergeur du site", "legal.host", s)}
+      ${field("Conditions de vente", "legal.terms", s, { type: "textarea", full: true, hint: "Paiement, délais, retrait, livraison, retours. Une ligne vide sépare deux paragraphes ; commencez une ligne par # pour un titre. La page n'apparaît que si ce texte est rempli." })}
     </div></section>`;
 }
 

@@ -1,19 +1,20 @@
 // Petits composants d'interface communs.
 import { useEffect, useRef } from "react";
-import { useReveal } from "../hooks.js";
+import { NAME } from "./logo-paths.js";
+import { url } from "../lib/data.js";
 
 export function Icon({ name, className = "icon", style }) {
   return <svg className={className} style={style} aria-hidden="true" focusable="false"><use href={`#i-${name}`} /></svg>;
 }
 
+/** Logo Zarkech : symbole d'origine et nom vectorisé (le nom prend la couleur du texte) */
 export function Logo() {
-  return <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-logo" /></svg>;
-}
-
-/** Bloc qui apparaît en glissant vers le haut quand il entre à l'écran */
-export function Reveal({ as: Tag = "div", className = "", children, ...rest }) {
-  const ref = useReveal();
-  return <Tag ref={ref} className={`reveal ${className}`} {...rest}>{children}</Tag>;
+  return (
+    <>
+      <img src={url("assets/logo/symbole.svg")} alt="" width="363" height="360" />
+      <svg viewBox={`0 0 ${NAME.w} ${NAME.h}`} aria-hidden="true" focusable="false"><path d={NAME.d} /></svg>
+    </>
+  );
 }
 
 /** Feuille qui monte du bas (téléphone) ou s'ouvre au centre (ordinateur) */
@@ -23,13 +24,21 @@ export function Sheet({ open, onClose, title, children }) {
     if (!open) return;
     const prev = document.activeElement;
     document.documentElement.style.overflow = "hidden";
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !panel.current) return;
+      // le clavier reste dans la feuille
+      const f = [...panel.current.querySelectorAll("a[href], button:not([disabled]), input, select, textarea")].filter((x) => x.offsetParent);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    };
     document.addEventListener("keydown", onKey);
-    setTimeout(() => panel.current?.querySelector("input, button, a")?.focus(), 60);
-    return () => { document.documentElement.style.overflow = ""; document.removeEventListener("keydown", onKey); prev?.focus?.(); };
+    const t = setTimeout(() => (panel.current?.querySelector("[data-focus]") || panel.current?.querySelector("input, button, a"))?.focus(), 60);
+    return () => { clearTimeout(t); document.documentElement.style.overflow = ""; document.removeEventListener("keydown", onKey); prev?.focus?.(); };
   }, [open, onClose]);
+  if (!open) return null;
   return (
-    <div className="sheet" data-open={open ? "" : undefined} hidden={!open} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet-panel" ref={panel}>
         <div className="sheet-grip" />
         <div className="sheet-head">
@@ -42,12 +51,22 @@ export function Sheet({ open, onClose, title, children }) {
   );
 }
 
-export function Stepper({ value, onChange, label }) {
+export function Stepper({ value, onChange, label = "Quantité" }) {
   return (
-    <div className="stepper" aria-label={label}>
-      <button type="button" onClick={() => onChange(Math.max(1, value - 1))} aria-label="Retirer une pièce"><Icon name="minus" /></button>
+    <div className="stepper" role="group" aria-label={label}>
+      <button type="button" onClick={() => onChange(Math.max(1, value - 1))} aria-label="Diminuer la quantité"><Icon name="minus" /></button>
       <output aria-live="polite">{value}</output>
-      <button type="button" onClick={() => onChange(Math.min(99, value + 1))} aria-label="Ajouter une pièce"><Icon name="plus" /></button>
+      <button type="button" onClick={() => onChange(Math.min(99, value + 1))} aria-label="Augmenter la quantité"><Icon name="plus" /></button>
     </div>
   );
+}
+
+/** « background-image:url(...) » → objet de style React */
+export function styleOf(css) {
+  const out = {};
+  for (const part of String(css || "").split(/;(?![^(]*\))/)) {
+    const i = part.indexOf(":");
+    if (i > 0) out[part.slice(0, i).trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = part.slice(i + 1).trim();
+  }
+  return out;
 }

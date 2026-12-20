@@ -2,10 +2,8 @@ import { Icon } from "../components/ui.jsx";
 import { settings, service } from "../lib/data.js";
 import { whatsappLink, mailLink, channels } from "../lib/order.js";
 import { toast } from "../lib/ui.js";
-import { useTitle } from "../hooks.js";
 
 export default function Contact() {
-  useTitle("Contact");
   const s = settings(), c = s.contact || {}, shop = s.shop || {};
   const wa = String(c.whatsapp || "").replace(/[^\d]/g, "");
   const strip = (u) => u.replace(/^https?:\/\/(www\.)?/, "");
@@ -34,26 +32,25 @@ export default function Contact() {
 
   return (
     <div className="container">
-      <header className="shop-head"><div className="shop-head-text">
-        <h1 className="t-display">Contact</h1>
-        <p className="muted measure">Une question sur un motif, une mesure, une pièce sur mesure ? Écrivez-nous.</p>
-      </div></header>
+      <header className="page-head"><h1 className="t-h1">Contact</h1>
+        <p className="muted measure">Une question sur un motif, une mesure, un produit sur mesure ? Écrivez-nous.</p>
+      </header>
       <div className="contact-grid">
         <div className="stack">
-          <ul className="contact-lines">
+          <ul className="coordonnees">
             {lines.length ? lines.map(([ic, label, val]) => <li key={label}><Icon name={ic} /><div><strong>{label}</strong><br />{val}</div></li>)
               : <li><Icon name="info" /><div>Nos coordonnées seront bientôt en ligne.</div></li>}
           </ul>
           {svc.length > 0 && <><h2 className="t-sub" style={{ marginTop: 24 }}>Réception des commandes</h2>
-            <ul className="contact-lines">{svc.map((x) => <li key={x.label}><Icon name={x.label.startsWith("Retrait") ? "store" : x.label.startsWith("Livraison") ? "truck" : "check"} /><div><strong>{x.label}</strong><br />{x.text}</div></li>)}</ul></>}
+            <ul className="coordonnees">{svc.map((x) => <li key={x.label}><Icon name={x.label.startsWith("Retrait") ? "store" : x.label.startsWith("Livraison") ? "truck" : "check"} /><div><strong>{x.label}</strong><br />{x.text}</div></li>)}</ul></>}
         </div>
-        <form className="summary" noValidate onSubmit={submit} aria-labelledby="form-title">
+        <form className="resume" noValidate onSubmit={submit} aria-labelledby="form-title">
           <h2 id="form-title" className="t-sub">Écrire un message</h2>
           {!ch.whatsapp && !ch.email ? <div className="notice"><Icon name="info" /><span>Le formulaire de contact ouvre bientôt.</span></div> : <>
             <div className="field"><label htmlFor="c-name">Nom</label><input className="input" id="c-name" name="name" autoComplete="name" required /></div>
             <div className="field"><label htmlFor="c-phone">Téléphone <span className="muted">(facultatif)</span></label><input className="input" id="c-phone" name="phone" type="tel" autoComplete="tel" /></div>
             <div className="field"><label htmlFor="c-msg">Message</label><textarea className="textarea" id="c-msg" name="message" required placeholder="Par exemple : je cherche une paroi de douche de 95 cm avec le motif Lagon." /></div>
-            {ch.whatsapp && <button className="btn btn-primary" type="submit" data-via="whatsapp"><Icon name="whatsapp" />Envoyer sur WhatsApp</button>}
+            {ch.whatsapp && <button className="btn btn-ink" type="submit" data-via="whatsapp"><Icon name="whatsapp" />Envoyer sur WhatsApp</button>}
             {ch.email && <button className="btn btn-secondary" type="submit" data-via="email"><Icon name="mail" />Envoyer par e-mail</button>}
           </>}
         </form>

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-delegated: site statique HTML/CSS/JavaScript sans étape de compilation, hébergeable partout (GitHub Pages comme le précédent site Zarkech3D). Bibliothèques chargées depuis un CDN : model-viewer (3D et réalité augmentée) et three.js (VR et showroom). Application mobile = Progressive Web App (manifeste + service worker), installable depuis le navigateur. Pas de base de données pour l'instant (demande explicite du client) : les données vivent dans `site/data/*.json`, modifiées depuis la page d'administration puis exportées.
+Application React (Vite, React Router), publiée en fichiers statiques sur GitHub Pages : une page HTML pré-écrite par adresse. 3D et réalité augmentée : model-viewer. VR, showroom et plaque de l'accueil : three.js. Application mobile installable (manifeste et service worker). Pas de base de données pour l'instant (demande explicite du client) : les données vivent dans `public/data/*.json`, modifiées depuis l'administration puis exportées.
 
 ## Users
 
@@ -44,14 +44,15 @@ Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (m
 
 ## Brand Commitments
 
-- Nom : Zarkech. Ne jamais mentionner IKEA sur le site.
-- Style visuel imposé par le DESIGN.md fourni par le client (référence de style adaptée à Zarkech).
-- Version mobile sous forme d'application (barre d'onglets en bas, comme la maquette Zarkech du client : Accueil, Showroom, Favoris, Panier).
+- Nom : Zarkech. Logo : « Zarkech Glass Innovation » (fichier fourni par le client le 20 décembre 2026), vectorisé dans `public/assets/logo/`.
+- Ne jamais mentionner l'enseigne des captures envoyées en référence, ni reprendre son logo, ses couleurs, ses photos ou ses noms de produits.
+- Style : structure inspirée des maquettes du client, identité tirée du logo et des motifs. Voir DESIGN.md.
+- Version mobile sous forme d'application (onglets en bas : Accueil, Produits, Showroom, Favoris, Panier).
 - Langue : français, vouvoiement.
 
 ## Evidence on Hand
 
-- Aucune photo réelle des produits : les images 2D sont des rendus 3D générés à partir des modèles, signalés comme tels, à remplacer par de vraies photos.
+- Aucune photo réelle des produits : les images sont des rendus calculés à partir des dimensions (studio photo virtuel), signalés « Rendu 3D », à remplacer par de vraies photos quand elles existent.
 - Aucun avis client, chiffre, délai de fabrication, garantie ou tarif fourni : rien de tout cela n'est inventé sur le site.
 - Maquette mobile du client (écrans Accueil, Fiche produit, Voir chez moi, Panier) : structure reprise pour la version application.
 

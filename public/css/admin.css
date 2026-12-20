@@ -1,4 +1,15 @@
-/* Administration Zarkech : même système visuel, mise en page d'outil de travail. */
+/* Administration Zarkech : couleurs du logo, commandes en pilule comme sur le site, mise en page d'outil de travail. */
+:root { --yellow: #0c5f70; --ink: #14191c; --steel: #6a757c; --steel-text: #56626a; --soft: #eef1f1; --line: #d9e1e3; --link: #0c5f70; --warm: #ffffff; --radius: 4px; }
+.btn, .chip, .toast { border-radius: 999px; }
+.btn-primary, .btn-primary:hover { color: #fff; }
+.btn-primary:hover { background: #094a58; filter: none; }
+.icon-btn { border-radius: 50%; }
+.toast a { color: #b9dfe6; }
+.input:focus, .select:focus, .textarea:focus { outline-color: #0c5f70; }
+.admin-top .brand img { display: block; height: 34px; width: auto; }
+.admin-top .brand img + img { height: 15px; }
+.admin-top .btn-primary { background: #fff; color: var(--ink); }
+.admin-top .btn-primary:hover { background: #e0eaec; }
 body.admin { padding-bottom: 0; background: var(--white); }
 .admin-shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
 .admin-top { position: sticky; top: 0; z-index: 30; background: var(--ink); color: var(--white); }
@@ -7,7 +18,7 @@ body.admin { padding-bottom: 0; background: var(--white); }
 .admin-top .brand span { font-size: 16px; }
 .admin-top .status { margin-left: auto; font-size: 13px; display: flex; align-items: center; gap: 8px; }
 .admin-top .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ecf7a; }
-.admin-top .dot.dirty { background: var(--yellow); }
+.admin-top .dot.dirty { background: #b9dfe6; }
 .admin-top a { color: var(--white); }
 .admin-body { display: grid; }
 @media (min-width: 960px) { .admin-body { grid-template-columns: 240px 1fr; } }
@@ -33,7 +44,7 @@ body.admin { padding-bottom: 0; background: var(--white); }
 .kpi strong { display: block; font-size: 28px; letter-spacing: -0.02em; }
 .kpi span { font-size: 13px; color: var(--steel-text); }
 .alerts { display: grid; gap: 8px; }
-.alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius); background: #fff6c2; font-size: 14px; }
+.alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius); background: #e0eaec; font-size: 14px; }
 .alert.ok { background: #e7f6ec; }
 .alert .icon { width: 20px; height: 20px; flex: none; margin-top: 1px; }
 .alert a { font-weight: 700; }
@@ -42,7 +53,7 @@ table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.data th { text-align: left; font-size: 13px; color: var(--steel-text); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--warm); }
 table.data td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 table.data tr:last-child td { border-bottom: 0; }
-table.data img { width: 48px; height: 48px; border-radius: var(--radius); object-fit: cover; background: #f3f2ef; }
+table.data img { width: 48px; height: 48px; border-radius: var(--radius); object-fit: cover; background: #eef1f1; }
 table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tag { display: inline-block; padding: 2px 8px; border-radius: var(--radius); background: var(--soft); font-size: 12px; font-weight: 700; }
 .tag.on { background: #e7f6ec; }
@@ -62,7 +73,7 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .motif-pick label:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .motif-pick .swatch { width: 32px; height: 32px; flex: none; }
 .motif-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
-.motif-card .swatch-big { aspect-ratio: 1; border-radius: var(--radius); background: #f3f2ef center / cover; }
+.motif-card .swatch-big { aspect-ratio: 1; border-radius: var(--radius); background: #eef1f1 center / cover; }
 .photos { display: flex; flex-wrap: wrap; gap: 8px; }
 .photos figure { position: relative; width: 96px; }
 .photos img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius); }
@@ -77,3 +88,5 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
   .admin-top .status { font-size: 0; gap: 0; }
   .admin-top .status .dot { width: 10px; height: 10px; }
 }
+
+.admin-main:focus, .admin-main:focus-visible { outline: none; }

@@ -5,19 +5,19 @@ Mode: Persuade (accueil, personnalisation), Operate (boutique, fiche produit, pa
 Audience: particuliers en Tunisie sur téléphone ; gérant Zarkech (administration).
 Job: choisir une pièce en verre imprimé, un motif, une taille ; la voir en vrai (2D, 3D, AR, VR) ; envoyer la commande.
 Proof: rendus 3D générés des vraies pièces et motifs, AR à taille réelle par taille. Aucun avis, prix ou délai inventé.
-Constraints: DESIGN.md du client (jaune #ffdb00, encre, 8px, 400/700, pas d'ombre). Pas de base de données. Jamais « IKEA ».
-Open decisions: prix, coordonnées, pose à domicile, clientèle pro.
+Constraints: références du client (captures de boutique et d'application) pour la structure, logo Zarkech pour l'identité. Pas de base de données. Jamais le nom, le logo, les couleurs ou les photos de l'enseigne des captures.
+Open decisions: prix, coordonnées, pose à domicile, conditions de vente, vraies photos.
 
 ## Direction contract
 
-THESIS: Le verre change quand on choisit. Chaque choix de motif repeint réellement la pièce — image, 3D et réalité augmentée à taille réelle. On refuse le défaut de la catégorie : un catalogue de photos de verre transparent et un bouton « contactez-nous ».
+THESIS: La photo se réimprime. Toucher un motif fait passer la fente du logo sur la pièce et seul le verre change. On refuse le défaut de la catégorie : un catalogue de verre transparent et un bouton « devis ».
 
-OWN-WORLD: Page blanche, texte encre en Noto Sans 400/700 à l'approche serrée, plans jaunes à plat réservés à l'unique action principale, rayon 8px partout, aucune ombre. Toute la couleur vient des verres imprimés montrés dans de grandes cartes média voilées de noir.
+OWN-WORLD: Fond blanc, photos à angles vifs d'une maison méditerranéenne (chaux, terre cuite, olivier, paille), commandes en pilule, encre et bleu verre du logo, grands aplats aux couleurs des motifs traversés par les facettes obliques du logo. Noto Sans 400/700.
 
-STORY: Le visiteur voit une pièce en verre imprimé, touche des motifs et la voit changer, comprend que le verre peut être coloré et opaque, choisit un produit, le voit en 3D puis chez lui, et envoie sa commande complète sur WhatsApp.
+STORY: Le visiteur voit un salon, touche un duo, voit la table et le triptyque changer ; il comprend que le verre est coloré et opaque ; il choisit par pièce, par rayon ou par motif ; il voit le produit en 3D et chez lui ; il envoie une commande complète.
 
-FIRST VIEWPORT: Ordinateur (fente du DESIGN.md) : carte média 2/3 à gauche — la table basse Carthage dans un salon, six pastilles de motifs en bas à gauche qui repeignent la table, nom du produit et lien « Voir en 3D » en bas à droite — et carte jaune 1/3 à droite : titre 51px « Le verre, imprimé en couleurs », une phrase, action « Voir la boutique » avec bouton rond encre, conditions (retrait gratuit, livraison) sous l'action. Téléphone : en-tête d'application, carte jaune puis carte média 4:5 avec les pastilles, barre d'onglets en bas.
+FIRST VIEWPORT: Ordinateur : bandeau encre, en-tête avec logo et recherche, rangée de rayons en pastilles, mosaïque : grande photo 2/3 avec panneau encre (titre, six duos, « Voir les produits ») et quatre photos décalées (table, douche, porte, échecs). Téléphone : logo, recherche, rayons, photo du salon pleine largeur, panneau, onglets.
 
-FORM: Bibliothèque — une œuvre mise en avant qui s'ouvre sur la collection (tirage taste-skill « library », cohérent avec le DESIGN.md). seed: none (unavailable) — le lanceur Impeccable (concept-seed) n'a pas été exécuté : il télécharge et exécute un programme externe. Le monde visuel est imposé par le DESIGN.md du client (« utiliser les skills et la fichier design »).
+FORM: seed: none (pinned) — « inspérer de ce design pour créer un vrais site pret a exploité et integrer ce logo », avec captures jointes.
 
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"

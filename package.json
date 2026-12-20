@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "generate": "node tools/generate.mjs --gpu",
     "check": "node tools/check.mjs",
-    "setup": "npm install && npx playwright install chromium"
+    "setup": "npm install && npx playwright install chromium",
+    "photos": "node tools/photos.mjs",
+    "identite": "node tools/identite.mjs",
+    "start": "node tools/serve.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",

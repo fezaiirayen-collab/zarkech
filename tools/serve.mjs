@@ -21,7 +21,9 @@ export function serve(root, port, host = "127.0.0.1", base = "/") {
       if (base !== "/") { if (!p.startsWith(base)) { res.writeHead(302, { Location: base }); return res.end(); } p = "/" + p.slice(base.length); }
       let file = path.join(root, p);
       if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
-      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+      // comme GitHub Pages : /boutique sert boutique.html, un dossier sert son index.html
+      if (!path.extname(file) && fs.existsSync(`${file}.html`)) file += ".html";
+      else if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
       fs.readFile(file, (err, data) => {
         if (err) {
           const notFound = path.join(root, "404.html");

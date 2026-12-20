@@ -1,5 +1,5 @@
 {
-  "name": "Zarkech · Verre imprimé en couleurs",
+  "name": "Zarkech, verre imprimé",
   "short_name": "Zarkech",
   "description": "Tables, parois de douche, portes, tableaux et échiquiers en verre imprimé en couleurs. Voyez-les en 3D et chez vous avant de commander.",
   "lang": "fr",
@@ -13,7 +13,7 @@
     "minimal-ui"
   ],
   "background_color": "#ffffff",
-  "theme_color": "#111111",
+  "theme_color": "#ffffff",
   "categories": [
     "shopping",
     "lifestyle"
@@ -43,8 +43,18 @@
   ],
   "shortcuts": [
     {
-      "name": "Boutique",
+      "name": "Produits",
       "url": "./boutique",
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Pièces aménagées",
+      "url": "./pieces",
       "icons": [
         {
           "src": "assets/icons/icon-192.png",

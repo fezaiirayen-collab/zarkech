@@ -63,6 +63,10 @@ function tileTexture(base, grout, cols, rows, jitter = 6) {
   });
 }
 
+/** Tomettes de 24 cm (1,2 m par répétition) et dalles de calcaire de 60 cm (2,4 m) : les sols des photos */
+const terracottaTexture = () => tileTexture("#c07f5e", "#d2bea6", 5, 5, 22);
+const limestoneTexture = () => tileTexture("#e2d9c9", "#cdc2b0", 4, 4, 9);
+
 function rugTexture(field, border) {
   return canvasTexture(512, 512, (ctx, W, H) => {
     ctx.fillStyle = field; ctx.fillRect(0, 0, W, H);
@@ -79,8 +83,8 @@ function rugTexture(field, border) {
 // les pièces reçoivent peu de lumière d'ambiance (sinon les murs blancs brûlent) ; le verre et le métal gardent tous leurs reflets
 const std = (color, roughness = 0.9, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, envMapIntensity: 0.3, ...extra });
 const MAT = () => ({
-  wall: std(0xf2eee7, 0.95),
-  ceiling: new THREE.MeshBasicMaterial({ color: 0xf3f2ef }),
+  wall: std(0xf7f1e6, 0.95),
+  ceiling: new THREE.MeshBasicMaterial({ color: 0xf8f5ee }),
   trim: std(0xffffff, 0.6),
   wood: std(0x9a6b45, 0.55),
   woodDark: std(0x5a3b25, 0.5),
@@ -129,8 +133,8 @@ function wall(g, mat, axis, fixed, a0, a1, holes = [], thick = 0.1) {
 
 function shell(g, mats, o) {
   const w = o.x1 - o.x0, d = o.zFront - o.zBack;
-  const tex = o.floorTex || oakTexture();
-  tex.repeat.set(w / (o.floorScale || 2), d / (o.floorScale || 2));
+  const tex = o.floorTex || terracottaTexture(), scale = o.floorScale || 1.2;
+  tex.repeat.set(w / scale, d / scale);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), std(0xffffff, o.floorRough ?? 0.55, { map: tex }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set((o.x0 + o.x1) / 2, 0, (o.zBack + o.zFront) / 2);
@@ -154,7 +158,7 @@ function shell(g, mats, o) {
 }
 
 // ---------- Meubles ----------
-function sofa(g, x, z, color = 0xcdbfa8) {
+function sofa(g, x, z, color = 0xece5d8) {
   const fab = std(color, 0.95);
   const s = new THREE.Group();
   s.add(rbox(2.2, 0.24, 0.92, 0.05, fab, 0, 0.17, 0));
@@ -283,7 +287,7 @@ function salon(g, mats, { wallArt } = {}) {
   shell(g, mats, { x0: -3, x1: 3, zBack: -3.1, zFront: 1.8, leftHoles: [{ a: -1.55, y: 0.55, w: 1.6, h: 1.8 }] });
   windowFrame(g, -3.05, -1.55, 0.55, 1.6, 1.8, mats);
   sofa(g, 0, -3.1 + 0.5);
-  rug(g, 0, -1.65, 2.4, 1.7, "#b9ad9b", "#9f907b");
+  rug(g, 0, -1.65, 2.4, 1.7, "#ebe3d5", "#b98a5e");
   plant(g, 1.75, -2.75, 1.55, mats);
   floorLamp(g, -1.65, -2.8, mats);
   woodTable(g, 1.62, -2.0, 0.42, 0.42, 0.52, mats);
@@ -298,7 +302,7 @@ function salon(g, mats, { wallArt } = {}) {
 }
 
 function sejour(g, mats) {
-  shell(g, mats, { x0: -3.2, x1: 3.2, zBack: -3.6, zFront: 1.6, leftHoles: [{ a: -2.0, y: 0.55, w: 1.6, h: 1.8 }] });
+  shell(g, mats, { x0: -3.2, x1: 3.2, zBack: -3.6, zFront: 1.6, floorTex: limestoneTexture(), floorScale: 2.4, leftHoles: [{ a: -2.0, y: 0.55, w: 1.6, h: 1.8 }] });
   windowFrame(g, -3.25, -2.0, 0.55, 1.6, 1.8, mats);
   const sb = new THREE.Group();
   sb.add(rbox(1.8, 0.6, 0.45, 0.01, mats.wood, 0, 0.42, 0));
@@ -484,4 +488,4 @@ export function environment(renderer) {
 }
 
 // Outils réutilisés par le showroom
-export { oakTexture, tileTexture, rugTexture, MAT, box, rbox, cyl, plant, woodTable, vase, rug, sofa, wall, HEIGHT, std };
+export { oakTexture, limestoneTexture, tileTexture, rugTexture, MAT, box, rbox, cyl, plant, woodTable, vase, rug, sofa, wall, HEIGHT, std };
