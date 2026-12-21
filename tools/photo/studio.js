@@ -148,10 +148,7 @@ async function votreImage({ W = 1600, H = 1200, scale = 0.5, spp = 110, sppGlass
   const im = new Image(); im.src = URL.createObjectURL(new Blob([await (await fetch("/public/assets/logo/logo-clair.svg")).text()], { type: "image/svg+xml" })); await im.decode();
   const c = document.createElement("canvas"); c.width = c.height = 2048;
   const x = c.getContext("2d"); x.fillStyle = "#0c5f70"; x.fillRect(0, 0, 2048, 2048);
-  const a = 128.15 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), g = x.createLinearGradient(1024 - dx * 1400, 1024 - dy * 1400, 1024 + dx * 1400, 1024 + dy * 1400);
-  g.addColorStop(0, "rgba(255,255,255,.13)"); g.addColorStop(0.36, "rgba(255,255,255,.13)"); g.addColorStop(0.3601, "rgba(255,255,255,0)"); g.addColorStop(0.62, "rgba(0,0,0,0)"); g.addColorStop(0.6201, "rgba(0,0,0,.12)"); g.addColorStop(1, "rgba(0,0,0,.12)");
-  x.fillStyle = g; x.fillRect(0, 0, 2048, 2048);
-  const w = 1330, h = (w * 596) / 644; x.drawImage(im, (2048 - w) / 2, (2048 - h) / 2 + 10, w, h);
+  const h = 1240, w = (h * im.naturalWidth) / im.naturalHeight; x.drawImage(im, (2048 - w) / 2, (2048 - h) / 2, w, h);
   const set = SCENES["tableau-carre"](W / H), L = await expose({ scene: set.scene, camera: set.camera, w: W, h: H, scale, spp, sppGlass, glass: set.glass });
   await pair("assets/votre-image", print(L, { verre: canvasTexture(c) }, set.look), 800, 800, 600);
   release(L);

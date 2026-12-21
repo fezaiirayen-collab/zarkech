@@ -1,4 +1,4 @@
-// Plaque de verre en 3D : une tête d'impression, inclinée comme la fente du logo, la traverse
+// Plaque de verre en 3D : une tête d'impression, droite comme les barres du logo, la traverse
 // et le motif choisi s'imprime au dos du verre.
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -6,7 +6,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { url } from "../lib/data.js";
 
 const W = 0.9, H = 1.35, T = 0.012; // plaque de 60 × 90 cm à l'échelle de la scène
-const PHI = Math.atan(0.7855), REACH = W / 2 + (H / 2) * 0.7855; // pente du logo
+const REACH = W / 2;
 
 export default function Plaque({ motif, onStatus, onFail }) {
   const box = useRef(null);
@@ -52,7 +52,7 @@ export default function Plaque({ motif, onStatus, onFail }) {
     const printGeo = new THREE.PlaneGeometry(W - 0.002, H - 0.002);
     const matA = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, envMapIntensity: 0.4, transparent: false });
     const matB = matA.clone();
-    const localPlane = new THREE.Plane(new THREE.Vector3(-Math.cos(PHI), Math.sin(PHI), 0), -REACH);
+    const localPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), -REACH);
     const worldPlane = new THREE.Plane();
     matB.clippingPlanes = [worldPlane];
     const printA = new THREE.Mesh(printGeo, matA);
@@ -66,9 +66,8 @@ export default function Plaque({ motif, onStatus, onFail }) {
     group.add(printA, printB);
     // tête d'impression
     const head = new THREE.Group();
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, H / Math.cos(PHI) + 0.14, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe6f6fa, emissiveIntensity: 0.95, roughness: 0.3 }));
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.036, H + 0.14, 0.03), new THREE.MeshStandardMaterial({ color: 0x16191c, roughness: 0.45 }));
     bar.position.z = T / 2 + 0.04;
-    head.rotation.z = -PHI;
     const glow = new THREE.PointLight(0xd9f1f6, 0, 1.2, 2);
     glow.position.z = 0.2;
     head.add(bar, glow);
@@ -158,7 +157,7 @@ export default function Plaque({ motif, onStatus, onFail }) {
         head.visible = !reduced && k < 1;
         head.position.x = x;
         glow.intensity = Math.sin(k * Math.PI) * 1.4;
-        localPlane.constant = x * Math.cos(PHI); // garde ce qui est à gauche de la tête
+        localPlane.constant = x; // garde ce qui est à gauche de la tête
         if (k >= 1) {
           matA.map = matB.map; matA.needsUpdate = true;
           printA.visible = true; printB.visible = false;

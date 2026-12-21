@@ -11,18 +11,18 @@ export function Pieces() {
   const all = pieces();
   return (
     <div className="container">
-      <header className="page-head" style={{ marginBottom: 28 }}>
-        <h1 className="t-h1">Pièces aménagées</h1>
-        <p className="muted measure">Entrez dans une pièce, changez le motif du verre, touchez un repère pour voir le produit.</p>
+      <header className="page-head" style={{ marginBottom: 20 }}>
+        <h1 className="t-h1">Pièces</h1>
+        <p className="muted measure">Entrez, puis changez le motif du verre.</p>
       </header>
       <div className="pieces">
         {all.map((r, i) => {
           const im = pieceImage(r);
           return (
-            <Link key={r.id} className={`tile ${i < 4 ? "large" : ""}`} to={`/pieces/${r.id}`}>
-              <img src={im.src} srcSet={im.srcset || undefined} sizes={i < 4 ? "(min-width: 960px) 48vw, 75vw" : "(min-width: 960px) 32vw, 75vw"} alt="" loading={i > 1 ? "lazy" : "eager"} width="1600" height="1200" style={{ objectPosition: r.duo ? undefined : focus(r.lead) }} />
+            <Link key={r.id} className="tile" to={`/pieces/${r.id}`}>
+              <img src={im.src} srcSet={im.srcset || undefined} sizes={i < 4 ? "(min-width: 960px) 46vw, 92vw" : "(min-width: 960px) 31vw, 46vw"} alt="" loading={i > 1 ? "lazy" : "eager"} width="1600" height="1200" style={{ objectPosition: r.duo ? undefined : focus(r.lead) }} />
               {i === 0 && <span className="etiquette">Rendu 3D</span>}
-              <span className="tile-text"><span><h2>{r.name}</h2><span className="sous">{r.title}</span></span><Icon name="arrow-right" /></span>
+              <span className="tile-text"><h2>{r.name}</h2></span>
             </Link>
           );
         })}
@@ -60,28 +60,28 @@ function Room({ r }) {
             </div>
           ))}
         </div>
-        <div className="piece-texte" style={{ display: "grid", gap: 24, paddingTop: 20 }}>
-          <header style={{ display: "grid", gap: 10 }}><h1 className="t-h1">{r.title}</h1><p>{r.text}</p></header>
+        <div className="piece-texte">
+          <header style={{ display: "grid", gap: 8 }}><h1 className="t-h1">{r.title}</h1><p className="muted">{r.text}</p></header>
           <div className="option">
             <div className="option-tete"><span>{r.duo ? "Duo" : "Motif"} : <strong>{cur.name}</strong></span></div>
             <div className="swatches" role="radiogroup" aria-label={r.duo ? "Duo de motifs" : "Motif du verre"} onKeyDown={keys}>
               {options.map((o) => r.duo
-                ? <button key={o.key} type="button" className="swatch" role="radio" aria-checked={o === cur} tabIndex={o === cur ? 0 : -1} aria-label={o.name} style={{ backgroundImage: `url(${motifImage(motif(o.value[0]))})` }} onClick={() => setK(o.key)}><i style={{ position: "absolute", inset: 0, background: `url(${motifImage(motif(o.value[1]))}) center / cover`, clipPath: "polygon(100% 0, 100% 100%, 10.7% 100%, 89.3% 0)" }} /></button>
+                ? <button key={o.key} type="button" className="swatch" role="radio" aria-checked={o === cur} tabIndex={o === cur ? 0 : -1} aria-label={o.name} style={{ backgroundImage: `url(${motifImage(motif(o.value[0]))})` }} onClick={() => setK(o.key)}><i style={{ position: "absolute", inset: "0 0 0 50%", borderLeft: "2px solid #fff", background: `url(${motifImage(motif(o.value[1]))}) center / cover` }} /></button>
                 : <button key={o.key} type="button" className="swatch" role="radio" aria-checked={o === cur} tabIndex={o === cur ? 0 : -1} aria-label={o.name} style={styleOf(swatchStyle(motif(o.value)))} onClick={() => setK(o.key)} />)}
             </div>
           </div>
           <section aria-labelledby="dans-t">
             <h2 id="dans-t" className="t-sub" style={{ marginBottom: 12 }}>Dans cette pièce</h2>
             <ul className="liste-pieces">
-              {items.map((i) => <li key={i.product}><Link className="ligne-produit" to={i.to}><img src={i.img} alt="" width="88" height="88" /><span><strong>{i.p.name}</strong><br /><span className="t-small muted">{motif(i.m)?.name}, {i.s.label}</span><br /><span className="t-small num" style={{ fontWeight: 700 }}>{i.price == null ? "Prix sur demande" : formatPrice(i.price)}</span></span><Icon name="chevron-right" /></Link></li>)}
+              {items.map((i) => <li key={i.product}><Link className="ligne-produit" to={i.to}><img src={i.img} alt="" width="88" height="88" /><span><strong>{i.p.name}</strong><br /><span className="t-small muted">{motif(i.m)?.name}, {i.s.label}</span><br /><span className="t-small num">{i.price == null ? "Prix sur demande" : formatPrice(i.price)}</span></span><Icon name="chevron-right" /></Link></li>)}
             </ul>
           </section>
         </div>
       </div>
       <section className="section" aria-labelledby="autres-t">
-        <div className="section-head"><h2 id="autres-t" className="t-h2">D'autres pièces</h2><Link className="link" to="/pieces">Toutes les pièces <Icon name="arrow-right" /></Link></div>
-        <div className="camps">
-          {others.map((o) => { const x = pieceImage(o); return <Link key={o.id} className="tile" style={{ aspectRatio: "4 / 3" }} to={`/pieces/${o.id}`}><img src={x.small} alt="" loading="lazy" width="800" height="600" style={{ objectPosition: o.lead ? focus(o.lead) : undefined }} /><span className="tile-text"><h3>{o.name}</h3><Icon name="arrow-right" /></span></Link>; })}
+        <div className="section-head"><h2 id="autres-t" className="t-h2">D'autres pièces</h2><Link className="link" to="/pieces">Tout voir<Icon name="chevron-right" /></Link></div>
+        <div className="rail bleed trois">
+          {others.map((o) => { const x = pieceImage(o); return <Link key={o.id} className="tile" to={`/pieces/${o.id}`}><img src={x.small} alt="" loading="lazy" width="800" height="600" style={{ objectPosition: o.lead ? focus(o.lead) : undefined }} /><span className="tile-text"><h3>{o.name}</h3></span></Link>; })}
         </div>
       </section>
     </div>

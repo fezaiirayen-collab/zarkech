@@ -26,17 +26,18 @@ async function shot(w, h, body, file, type = "png") {
 if (only.includes("icones")) {
   const mark = svg("symbole.svg");
   // k : part de l'icône occupée par le symbole ; fond blanc comme le logo fourni
-  const tile = (s, k, bg = "#fff", r = 0) => `<div style="width:${s}px;height:${s}px;background:${bg};border-radius:${r}px;display:grid;place-items:center"><img src="${mark}" style="width:${s * k}px"></div>`;
-  await shot(512, 512, tile(512, 0.66), "icons/icon-512.png");
-  await shot(192, 192, tile(192, 0.68), "icons/icon-192.png");
-  await shot(512, 512, tile(512, 0.52), "icons/maskable-512.png");
-  await shot(180, 180, tile(180, 0.68), "icons/apple-touch-icon.png");
-  await shot(32, 32, tile(32, 1, "transparent"), "icons/favicon-32.png");
-  fs.copyFileSync(path.join(A, "logo/symbole.svg"), path.join(A, "icons/favicon.svg"));
+  const tile = (s, k, bg = "#fff", r = 0) => `<div style="width:${s}px;height:${s}px;background:${bg};border-radius:${r}px;display:grid;place-items:center"><img src="${mark}" style="height:${s * k}px"></div>`;
+  await shot(512, 512, tile(512, 0.6), "icons/icon-512.png");
+  await shot(192, 192, tile(192, 0.6), "icons/icon-192.png");
+  await shot(512, 512, tile(512, 0.48), "icons/maskable-512.png");
+  await shot(180, 180, tile(180, 0.6), "icons/apple-touch-icon.png");
+  await shot(32, 32, tile(32, 0.94, "#fff"), "icons/favicon-32.png");
+  // onglet du navigateur : noir sur clair, blanc sur sombre
+  fs.writeFileSync(path.join(A, "icons/favicon.svg"), fs.readFileSync(path.join(A, "logo/symbole.svg"), "utf8").replace(/(<svg[^>]*>)/, "$1<style>@media (prefers-color-scheme: dark) { path { fill: #fff } }</style>"));
 }
 if (only.includes("partage")) {
   // image affichée quand un lien du site est partagé (WhatsApp, Facebook…)
   const photo = img("accueil/zellige--lagon.webp");
-  await shot(1200, 630, `<div style="display:flex;width:1200px;height:630px;background:#fff"><div style="width:700px;height:630px;background:url(${photo}) center 40%/cover"></div><div style="flex:1;display:grid;place-items:center;padding:56px"><img src="${svg("logo.svg")}" style="width:400px"></div></div>`, "partage.jpg", "jpeg");
+  await shot(1200, 630, `<div style="display:flex;width:1200px;height:630px;background:#fff"><div style="width:700px;height:630px;background:url(${photo}) center 40%/cover"></div><div style="flex:1;display:grid;place-items:center;padding:56px"><img src="${svg("logo.svg")}" style="height:410px"></div></div>`, "partage.jpg", "jpeg");
 }
 await browser.close();

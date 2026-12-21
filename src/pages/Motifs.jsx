@@ -1,41 +1,31 @@
-// Nuancier : tous les motifs d'impression en une mosaïque, chaque famille ouverte par un carreau de couleur.
+// Tous les motifs d'impression : une famille à la fois si on le souhaite, une grille simple.
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Icon } from "../components/ui.jsx";
 import { products, motifLarge, data, service, url } from "../lib/data.js";
-
-const TONS = ["--encre", "--sidi", "--verre", "--sahara", "--aqua", "--acier"];
 
 export default function Motifs() {
   const all = products(), list = data().catalogue.motifs.filter((m) => all.some((p) => p.motifs.includes(m.id)));
-  const families = [...new Set(list.map((m) => m.family))];
-  // le dernier carreau prend les cases libres de la rangée, en 2, 4 ou 6 colonnes
-  const reste = (c) => c - ((families.length + list.length) % c);
+  const familles = [...new Set(list.map((m) => m.family))], [f, setF] = useState("");
   return (
     <div className="container">
-      <header className="page-head" style={{ marginBottom: 28 }}>
-        <h1 className="t-h1">Tous les motifs</h1>
-        <p className="muted measure">Chaque motif s'imprime à la taille du verre. Touchez-en un pour voir les tables, les portes, les parois et les tableaux où nous le proposons.</p>
+      <header className="page-head" style={{ marginBottom: 14 }}>
+        <h1 className="t-h1">Motifs</h1>
+        <p className="muted measure">Touchez un motif pour voir les produits où il s'imprime.</p>
       </header>
-      <div className="nuancier">
-        {families.map((f, i) => {
-          const ton = TONS[i % TONS.length];
-          return (
-            <section key={f} aria-labelledby={`fam-${i}`} style={{ "--c": `var(${ton})`, "--t": ton === "--aqua" ? "var(--encre)" : undefined }}>
-              <h2 id={`fam-${i}`}>{f}</h2>
-              {list.filter((m) => m.family === f).map((m) => {
-                const n = all.filter((p) => p.motifs.includes(m.id)).length;
-                return <Link key={m.id} className="motif" to={`/boutique?motif=${m.id}`}><span className="plan"><img src={motifLarge(m)} alt="" loading="lazy" width="480" height="480" /></span><strong>{m.name}</strong><span className="t-small muted num">{n} produit{n > 1 ? "s" : ""}</span></Link>;
-              })}
-            </section>
-          );
-        })}
-        {service("customImage") && (
-          <Link className="tile" to="/personnaliser" style={{ "--r2": reste(2), "--r4": reste(4), "--r6": reste(6) }}>
-            <img src={url("assets/votre-image-800.webp")} alt="" loading="lazy" width="800" height="600" />
-            <span className="tile-text"><span><strong>Votre image</strong><span className="sous">Photo, logo ou dessin</span></span><Icon name="arrow-right" /></span>
-          </Link>
-        )}
+      <div className="chip-row" role="group" aria-label="Familles de motifs">
+        {["", ...familles].map((x) => <button key={x || "tous"} type="button" className="chip" aria-pressed={f === x} onClick={() => setF(x)}>{x || "Tous"}</button>)}
       </div>
+      <div className="motifs">
+        {list.filter((m) => !f || m.family === f).map((m) => <Link key={m.id} className="motif" to={`/boutique?motif=${m.id}`}><img src={motifLarge(m)} alt="" loading="lazy" width="480" height="480" />{m.name}</Link>)}
+      </div>
+      {service("customImage") && (
+        <section className="section" aria-labelledby="perso-t">
+          <Link className="annonce" to="/personnaliser">
+            <img src={url("assets/votre-image-800.webp")} alt="" loading="lazy" width="800" height="600" />
+            <span><h2 id="perso-t">Votre propre image</h2><p>Photo, logo ou dessin : elle s'imprime comme un motif.</p><span className="btn btn-primary" aria-hidden="true">Essayer avec mon image</span></span>
+          </Link>
+        </section>
+      )}
     </div>
   );
 }

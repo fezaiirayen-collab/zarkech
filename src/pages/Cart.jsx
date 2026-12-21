@@ -95,7 +95,7 @@ export default function Cart() {
                     <div>
                       <h3><Link to={to}>{d.p.name}</Link></h3>
                       <p className="t-small muted">{d.m.name}, {d.sizeLabel}{l.options?.pose ? ", pose demandée" : ""}</p>
-                      <p className="num" style={{ marginTop: 6, fontWeight: 700 }}>{d.unit == null ? (l.custom ? "Sur devis" : "Prix sur demande") : formatPrice(d.total)}{d.unit != null && l.qty > 1 && <span className="muted t-small" style={{ fontWeight: 400 }}> ({l.qty} × {formatPrice(d.unit)})</span>}</p>
+                      <p className="t-small num" style={{ marginTop: 4 }}>{d.unit == null ? (l.custom ? "Sur devis" : "Prix sur demande") : formatPrice(d.total)}{d.unit != null && l.qty > 1 && <span className="muted t-small" style={{ fontWeight: 400 }}> ({l.qty} × {formatPrice(d.unit)})</span>}</p>
                       <div className="rangee">
                         <Stepper value={l.qty} onChange={(v) => setQty(key, v)} label={`Quantité de ${d.p.name}`} />
                         <button className="icon-btn coeur" type="button" aria-pressed={on} aria-label={on ? "Retirer des favoris" : "Garder en favori"} onClick={() => toast(toggleFavorite(d.p.id) ? "Ajouté aux favoris" : "Retiré des favoris")}><Icon name="heart" /></button>
@@ -116,7 +116,7 @@ export default function Cart() {
             {!known && <p className="hint">Les prix sur demande et sur mesure sont confirmés avec la commande.</p>}
             {rec.length > 0 && (
               <fieldset style={{ border: 0, padding: 0 }}>
-                <legend className="t-small" style={{ fontWeight: 700, marginBottom: 8, padding: 0 }}>Réception</legend>
+                <legend style={{ marginBottom: 8, padding: 0 }}>Réception</legend>
                 <div className="radio-cards">{rec.map((r) => <label key={r.id} className="radio-card"><input type="radio" name="reception" value={r.id} checked={reception === r.id} onChange={() => setReception(r.id)} /><strong>{r.label}</strong><span>{r.text}</span></label>)}</div>
               </fieldset>
             )}

@@ -14,13 +14,13 @@ Application React (Vite, React Router), publiée en fichiers statiques sur GitHu
 
 - Particuliers en Tunisie qui aménagent ou décorent leur logement et cherchent une pièce en verre en couleur : table, paroi de douche, porte, tableau mural, échiquier. (inféré — à confirmer ; les questions sur la clientèle sont restées sans réponse)
 - Ils naviguent surtout sur téléphone et veulent voir le rendu réel avant de commander : motif, taille, place dans leur pièce.
-- Le gérant de Zarkech, qui met à jour produits, prix, motifs et coordonnées depuis la page d'administration, et suit les commandes reçues.
+- Le gérant de Zarkesh, qui met à jour produits, prix, motifs et coordonnées depuis la page d'administration, et suit les commandes reçues.
 
 ## Product Purpose
 
 Vendre des produits en verre imprimé en couleurs. Toutes les pièces passent par une impression numérique qui rend le verre coloré et non transparent. Le site doit permettre de choisir un produit, un motif et une taille, de voir la pièce en photo, en 3D, chez soi en réalité augmentée et en VR, puis d'envoyer la commande.
 
-Succès : une commande complète (produit, motif, taille, coordonnées) arrive chez Zarkech sans aller-retour pour préciser la demande.
+Succès : une commande complète (produit, motif, taille, coordonnées) arrive chez Zarkesh sans aller-retour pour préciser la demande.
 
 ## Positioning
 
@@ -29,7 +29,7 @@ Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (m
 ## Operating Context
 
 - Commande sans paiement en ligne : le panier envoie un récapitulatif sur WhatsApp, ou par e-mail en second choix (inféré — à confirmer).
-- Retrait à l'atelier gratuit et livraison à domicile (repris de la maquette du client « Zarkech »).
+- Retrait à l'atelier gratuit et livraison à domicile (repris de la maquette du client « Zarkesh »).
 - Monnaie : dinar tunisien (DT), comme dans la maquette du client.
 - Réalité augmentée : sur Android, Scene Viewer (appli Google) fonctionne sur le téléphone du client, alors que WebXR se ferme aussitôt. Les fichiers 3D doivent donc exister en ligne pour chaque taille et chaque motif.
 
@@ -44,9 +44,10 @@ Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (m
 
 ## Brand Commitments
 
-- Nom : Zarkech. Logo : « Zarkech Glass Innovation » (fichier fourni par le client le 20 décembre 2026), vectorisé dans `public/assets/logo/`.
+- Nom officiel : **ZARKESH** (« Zarkesh » dans les phrases), corrigé par le client le 21 décembre 2026 ; les premières versions du site écrivaient « Zarkech ». Le dossier du projet, le dépôt GitHub et l'adresse en ligne portent encore l'ancienne orthographe.
+- Logo : symbole en barres verticales et points, au-dessus du nom (fichier fourni par le client le 21 décembre 2026), vectorisé dans `public/assets/logo/`. Il remplace le logo « Glass Innovation ».
 - Ne jamais mentionner l'enseigne des captures envoyées en référence, ni reprendre son logo, ses couleurs, ses photos ou ses noms de produits.
-- Style : structure inspirée des maquettes du client, identité tirée du logo et des motifs. Voir DESIGN.md.
+- Style : confortable à regarder et peu chargé (demande du client, 21 décembre 2026, avec une application mobile claire en exemple). Fond blanc, cartes claires arrondies, icônes au trait simples et élégantes, une seule couleur vive. Voir DESIGN.md.
 - Version mobile sous forme d'application (onglets en bas : Accueil, Produits, Showroom, Favoris, Panier).
 - Langue : français, vouvoiement.
 

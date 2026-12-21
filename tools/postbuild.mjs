@@ -26,7 +26,7 @@ function page(route) {
   for (const f of ["catalogue", "settings", "assets"]) preload.push(`<link rel="preload" as="fetch" crossorigin href="${base}data/${f}.json">`);
   const head = [
     `<title>${esc(m.title)}</title>`, `<meta name="description" content="${esc(m.description)}">`, m.noindex ? '<meta name="robots" content="noindex">' : "",
-    `<link rel="canonical" href="${abs(route)}">`, `<meta property="og:type" content="${m.type || "website"}">`, `<meta property="og:site_name" content="${esc(settings.shop?.name || "Zarkech")}">`, '<meta property="og:locale" content="fr_FR">',
+    `<link rel="canonical" href="${abs(route)}">`, `<meta property="og:type" content="${m.type || "website"}">`, `<meta property="og:site_name" content="${esc(settings.shop?.name || "Zarkesh")}">`, '<meta property="og:locale" content="fr_FR">',
     `<meta property="og:title" content="${esc(m.title)}">`, `<meta property="og:description" content="${esc(m.description)}">`, `<meta property="og:image" content="${abs(m.image)}">`, `<meta property="og:url" content="${abs(route)}">`, '<meta name="twitter:card" content="summary_large_image">',
     ...preload, m.jsonld ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": complete(m.jsonld) }).replace(/</g, "\\u003c")}</script>` : "",
   ].filter(Boolean).join("\n    ");

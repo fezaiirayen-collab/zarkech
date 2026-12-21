@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard.jsx";
 import Rail from "../components/Rail.jsx";
 import Reprint from "../components/Reprint.jsx";
+import Vues from "../components/Vues.jsx";
 import Zoom from "../components/Zoom.jsx";
 import { Icon, Stepper, styleOf } from "../components/ui.jsx";
 import { product, products, motif, productMotifs, sizeOf, priceOf, formatPrice, imagesFor, modelUrl, swatchStyle, service, category, settings } from "../lib/data.js";
@@ -85,14 +86,14 @@ function Product({ p }) {
     pending.current = (async () => {
       try {
         const st = imagesFor(p, base).list.find((i) => i.kind === "studio");
-        await viewer.current.set({ src: await modelSrc(), poster: st ? st.small || st.src : "", placement: p.placement, orbit, arModes: m === "perso" ? "webxr quick-look" : "scene-viewer webxr quick-look" });
+        await viewer.current.set({ src: await modelSrc(), poster: st ? st.small || st.src : "", placement: p.placement, orbit, taille: s.id, plat: isTable, arModes: m === "perso" ? "webxr quick-look" : "scene-viewer webxr quick-look" });
         if (m === "perso" && perso) await viewer.current.applyImage(persoCanvas(true));
       } catch (err) { console.error(err); toast("La 3D n'a pas pu être chargée. Vérifiez votre connexion."); } finally { setLoading3d(false); }
     })();
     return pending.current;
   }, [p, base, modelSrc, orbit, m, perso, persoCanvas]);
   useEffect(() => { if (viewer.current) update3d(); }, [update3d]);
-  useEffect(() => { if (view === "3d") ensureViewer().then(() => update3d()).catch(() => toast("La 3D n'a pas pu être chargée. Vérifiez votre connexion.")); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view === "3d") ensureViewer().then(() => update3d()).then(() => viewer.current.montrer()).catch(() => toast("La 3D n'a pas pu être chargée. Vérifiez votre connexion.")); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // sur téléphone, la 3D se prépare en arrière-plan : « Chez moi » s'ouvre au premier appui
   useEffect(() => {
     if (!matchMedia("(pointer: coarse)").matches) return;
@@ -144,14 +145,10 @@ function Product({ p }) {
     <div className="container has-barre">
       <nav className="fil" aria-label="Fil d'Ariane"><Link to="/boutique">Produits</Link><span aria-hidden="true">/</span>{c && <Link to={`/boutique?cat=${c.id}`}>{c.name}</Link>}<span aria-hidden="true">/</span><span>{p.name}</span></nav>
       <div className="fiche">
-        <div className="visu">
-          <div className="modes" role="group" aria-label="Voir le produit">
-            <button className={`mode-btn ${view === "photos" ? "is-active" : ""}`} type="button" aria-pressed={view === "photos"} onClick={() => setView("photos")}><Icon name="image" /><span>Photos</span></button>
-            <button className={`mode-btn ${view === "3d" ? "is-active" : ""}`} type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")}><Icon name="rotate" /><span>3D</span></button>
-            <button className="mode-btn" type="button" onClick={startAR}><Icon name="ar" /><span>Chez moi</span></button>
-            <button className="mode-btn" type="button" onClick={startVR}><Icon name="vr" /><span>VR</span></button>
-          </div>
-          <div className="pellicule" ref={gallery} hidden={view === "3d"} tabIndex={0} role="group" aria-label="Photos du produit" onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
+        <div className={`visu ${view === "3d" ? "en-3d" : ""}`}>
+          <Vues vue={view} onPhotos={() => setView("photos")} on3d={() => setView("3d")} onChezMoi={startAR} onVR={startVR} />
+          <div className="galerie">
+          <div className="pellicule" ref={gallery} tabIndex={0} role="group" aria-label="Photos du produit" onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
             {items.map((it, i) => (
               <figure key={it.kind + (it.kind === "photo" ? i : "")}>
                 {it.kind === "perso" ? <div className="perso-canvas" ref={persoBox} />
@@ -163,20 +160,22 @@ function Product({ p }) {
             ))}
           </div>
           {zoom != null && <Zoom start={zoom} onClose={() => setZoom(null)} items={items.map((it) => ({ ...it, alt: `${p.name}, ${mName} : ${KIND[it.kind]}` }))} />}
-          {items.length > 1 && view !== "3d" && <div className="curseur" aria-hidden="true"><i style={{ transform: `translateX(${(slide / items.length) * 100}%) scaleX(${1 / items.length})` }} /></div>}
-          <div className="vue3d" ref={box3d} hidden={view !== "3d"}>{loading3d && <div className="v3d-loading">Chargement de la 3D…</div>}</div>
+          {items.length > 1 && <div className="curseur" aria-hidden="true"><i style={{ transform: `translateX(${(slide / items.length) * 100}%) scaleX(${1 / items.length})` }} /></div>}
+          <div className={`vue3d ${loading3d ? "charge" : ""}`} ref={box3d} hidden={view !== "3d"}>{loading3d && <div className="v3d-loading" role="status">Chargement de la 3D…</div>}</div>
+          </div>
         </div>
 
         <section className="achat" aria-label="Choix et commande">
           <div className="achat-tete">
             <h1>{p.name}</h1>
+            <button className="icon-btn coeur desktop-only" type="button" aria-pressed={fav} aria-label={fav ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => toast(toggleFavorite(p.id) ? "Ajouté aux favoris" : "Retiré des favoris")}><Icon name="heart" /></button>
             <p className="muted">{p.short}</p>
-            <p className="prix-grand num" style={{ marginTop: 10 }}>{priceMain}</p>
+            <p className="prix-grand num">{priceMain}</p>
             {priceNote && <p className="t-small muted num">{priceNote}</p>}
           </div>
 
           <div className="option">
-            <div className="option-tete"><span>Motif : <strong>{mName}</strong></span><Link className="t-small" to="/motifs">Tous les motifs</Link></div>
+            <div className="option-tete"><span>Motif : <strong>{mName}</strong></span></div>
             <div className="swatches" role="radiogroup" aria-label="Motif imprimé">
               {productMotifs(p).map((x) => <button key={x.id} type="button" className="swatch" role="radio" aria-checked={m === x.id} aria-label={x.name} title={x.name} style={styleOf(swatchStyle(x))} onClick={() => setM(x.id)} />)}
               {allowPerso && <button type="button" className="swatch swatch-perso" role="radio" aria-checked={m === "perso"} aria-label="Votre image" title="Votre image" onClick={() => { if (m === "perso" && !perso) pickFile().then(takeImage); else setM("perso"); }}><Icon name="image" /></button>}
@@ -221,19 +220,15 @@ function Product({ p }) {
 
           <div className="achat-actions">
             <button ref={mainBuy} className="btn btn-primary btn-lg btn-block" type="button" onClick={add}><Icon name="bag" />Ajouter au panier</button>
-            <button className="btn btn-secondary btn-block" type="button" onClick={startAR}><Icon name="ar" />Voir chez moi, à taille réelle</button>
-            <div className="achat-liens desktop-only">
-              <button className="btn btn-ghost btn-sm coeur" type="button" aria-pressed={fav} onClick={() => toast(toggleFavorite(p.id) ? "Ajouté aux favoris" : "Retiré des favoris")}><Icon name="heart" />{fav ? "Dans vos favoris" : "Ajouter aux favoris"}</button>
-            </div>
+            {(P || L) && <p className="reassure">{[P && P.label, L && L.label].filter(Boolean).map((t, i) => (i ? t.toLowerCase() : t)).join(" ou ")}</p>}
           </div>
-          {(P || L) && <ul className="garanties">{P && <li><Icon name="store" /><span><strong>{P.label}</strong>{P.text}</span></li>}{L && <li><Icon name="truck" /><span><strong>{L.label}</strong>{L.text}</span></li>}</ul>}
         </section>
       </div>
 
       <div className="fiche fiche-details">
         <div className="plis">
           <details open><summary><h2 className="t-sub">Description</h2><Icon name="chevron-down" /></summary><div className="contenu stack"><p className="measure">{p.description}</p><p className="t-small muted">Les images de cette page sont des rendus 3D réalisés à partir des dimensions du produit.</p></div></details>
-          <details open><summary><h2 className="t-sub">Dimensions et matière</h2><Icon name="chevron-down" /></summary><div className="contenu"><dl className="specs">{specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div></details>
+          <details><summary><h2 className="t-sub">Dimensions et matière</h2><Icon name="chevron-down" /></summary><div className="contenu"><dl className="specs">{specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div></details>
           {p.care && <details><summary><h2 className="t-sub">Entretien</h2><Icon name="chevron-down" /></summary><div className="contenu"><p className="measure">{p.care}</p></div></details>}
           <details><summary><h2 className="t-sub">Commande, retrait et livraison</h2><Icon name="chevron-down" /></summary><div className="contenu stack"><p className="measure">{settings().ordering?.note || "Nous vous recontactons pour confirmer la commande."}</p>{P && <p><strong>{P.label}</strong> : {P.text}</p>}{L && <p><strong>{L.label}</strong> : {L.text}</p>}</div></details>
         </div>
@@ -241,7 +236,7 @@ function Product({ p }) {
 
       {related.length > 0 && (
         <section className="section" aria-label="Autres produits">
-          <Rail className="produits-rail" label="Autres produits" head={<h2 className="t-h2">{same.length >= 3 ? `En ${mName}, aussi sur ces produits` : "Autres produits"}</h2>}>{related.map((x) => <ProductCard key={`${x.id}-${m}`} p={x} initialMotif={m} sizes="(min-width: 640px) 232px, 62vw" />)}</Rail>
+          <Rail className="produits-rail" label="Autres produits" head={<h2 className="t-h2">{same.length >= 3 ? `Aussi en ${mName}` : "Autres produits"}</h2>}>{related.map((x) => <ProductCard key={`${x.id}-${m}`} p={x} initialMotif={m} sizes="(min-width: 640px) 250px, 64vw" />)}</Rail>
         </section>
       )}
 

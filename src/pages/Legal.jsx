@@ -2,7 +2,7 @@ import { settings } from "../lib/data.js";
 
 export default function Legal() {
   const s = settings(), l = s.legal || {}, c = s.contact || {}, shop = s.shop || {};
-  const rows = [["Nom", l.company || shop.name || "Zarkech"], ["Adresse", [shop.address, shop.city].filter(Boolean).join(", ")], ["Matricule fiscal", l.taxId], ["Registre (RNE)", l.rne], ["Téléphone", c.phone], ["E-mail", c.email]].filter(([, v]) => v);
+  const rows = [["Nom", l.company || shop.name || "Zarkesh"], ["Adresse", [shop.address, shop.city].filter(Boolean).join(", ")], ["Matricule fiscal", l.taxId], ["Registre (RNE)", l.rne], ["Téléphone", c.phone], ["E-mail", c.email]].filter(([, v]) => v);
   return (
     <div className="container">
       <header className="page-head"><h1 className="t-h1">Mentions légales</h1></header>
@@ -24,7 +24,7 @@ export default function Legal() {
         <p>Les images des produits sont des rendus 3D réalisés à partir des dimensions des produits. Les couleurs affichées dépendent de votre écran.</p>
         </div></section>
         <section><h2>Crédits techniques</h2><div>
-        <p>Interface : React (licence MIT). Affichage 3D et réalité augmentée : model-viewer (Google, licence Apache 2.0). Scène d'accueil, VR et showroom : three.js (licence MIT). Police : Noto Sans (licence SIL Open Font).</p>
+        <p>Interface : React (licence MIT). Affichage 3D et réalité augmentée : model-viewer (Google, licence Apache 2.0). Scène d'accueil, VR et showroom : three.js (licence MIT). Police : Plus Jakarta Sans (licence SIL Open Font).</p>
         </div></section>
       </div>
     </div>

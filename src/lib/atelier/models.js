@@ -1,4 +1,4 @@
-// Modèles 3D des produits Zarkech, construits à partir de leurs dimensions réelles (mètres).
+// Modèles 3D des produits Zarkesh, construits à partir de leurs dimensions réelles (mètres).
 // Le verre imprimé utilise le matériau nommé « verre-imprime » : le site le retrouve par ce nom
 // pour appliquer l'image d'un client.
 import * as THREE from "three";

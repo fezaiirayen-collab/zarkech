@@ -1,4 +1,4 @@
-// Conseils de mesure, avec schémas. Conseils généraux : Zarkech confirme les mesures avant d'imprimer.
+// Conseils de mesure, avec schémas. Conseils généraux : Zarkesh confirme les mesures avant d'imprimer.
 import { Link } from "react-router-dom";
 import { service } from "../lib/data.js";
 
@@ -42,7 +42,7 @@ export default function Conseils() {
     <div className="container">
       <header className="page-head" style={{ marginBottom: 40 }}>
         <h1 className="t-h1">Bien mesurer</h1>
-        <p className="muted measure">Une fois fabriqué, le verre ne se recoupe pas. Prenez dix minutes avec un mètre : nous reprenons ensuite les mesures avec vous avant de lancer l'impression.</p>
+        <p className="muted measure">Une fois fabriqué, le verre ne se recoupe pas. Nous vérifions les mesures avec vous avant d'imprimer.</p>
       </header>
       <div className="guides">
         {GUIDES.map(({ id, t, S, l, cat, cta }) => (

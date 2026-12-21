@@ -1,4 +1,4 @@
-// Motifs d'impression Zarkech, dessinés par le code sur un canvas.
+// Motifs d'impression Zarkesh, dessinés par le code sur un canvas.
 // Toutes les mesures sont en centimètres : un motif garde la même échelle réelle
 // sur une petite table ou sur une grande porte (un carreau de zellige fait 12 cm partout).
 

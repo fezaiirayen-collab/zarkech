@@ -1,4 +1,4 @@
-// Administration Zarkech — sans base de données.
+// Administration Zarkesh — sans base de données.
 // Les modifications forment un brouillon gardé dans ce navigateur (localStorage + IndexedDB pour les images).
 // « Aperçu » montre le site avec le brouillon ; « Publier » télécharge les fichiers à mettre en ligne.
 import { injectSprite, icon, esc, $, $$, toast } from "../ui.js";
@@ -494,7 +494,7 @@ function viewOrders(main) {
       <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary" type="button" data-act="export-orders" ${S.orders.length ? "" : "disabled"}>${icon("download")}Exporter (CSV)</button></span></div>
     <section class="panel">
       <h2>Ajouter une commande reçue</h2>
-      <div class="field"><label for="paste">Collez le message WhatsApp ou l'e-mail de commande</label><textarea class="textarea" id="paste" data-paste placeholder="Bonjour Zarkech, voici ma commande :&#10;Commande ZK-…"></textarea></div>
+      <div class="field"><label for="paste">Collez le message WhatsApp ou l'e-mail de commande</label><textarea class="textarea" id="paste" data-paste placeholder="Bonjour Zarkesh, voici ma commande :&#10;Commande ZK-…"></textarea></div>
       <div><button class="btn btn-primary" type="button" data-act="import-order">${icon("plus")}Ajouter la commande</button></div>
     </section>
     <section class="panel"><h2>Suivi</h2>${S.orders.length ? orderTable(S.orders) : '<p class="help">Aucune commande pour l\'instant.</p>'}</section>`;
@@ -707,7 +707,7 @@ document.addEventListener("click", async (e) => {
       const rows = [["Commande", "Date", "Statut", "Nom", "Téléphone", "Ville", "Adresse", "Réception", "Articles", "Total", "Notes"]];
       for (const o of S.orders) rows.push([o.code, new Date(o.date).toLocaleDateString("fr-FR"), statusLabel(o.status), o.customer.name, o.customer.phone, o.customer.city, o.customer.address, o.reception, o.items.map((i) => `${i.qty} × ${i.name} (${i.motif}, ${i.size})`).join(" ; "), o.total, o.notes]);
       const csv = "﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
-      download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `commandes-zarkech-${new Date().toISOString().slice(0, 10)}.csv`); break;
+      download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `commandes-zarkesh-${new Date().toISOString().slice(0, 10)}.csv`); break;
     }
     case "dl-catalogue": download(new Blob([JSON.stringify(cleanCatalogue(), null, 2)], { type: "application/json" }), "catalogue.json"); break;
     case "dl-settings": download(new Blob([JSON.stringify(S.set, null, 2)], { type: "application/json" }), "settings.json"); break;
@@ -715,10 +715,10 @@ document.addEventListener("click", async (e) => {
       const files = [
         { name: "data/catalogue.json", data: JSON.stringify(cleanCatalogue(), null, 2) },
         { name: "data/settings.json", data: JSON.stringify(S.set, null, 2) },
-        { name: "LISEZ-MOI.txt", data: "Décompressez ce fichier dans le dossier « site » du projet Zarkech en remplaçant les fichiers existants, puis mettez le site en ligne.\r\n" },
+        { name: "LISEZ-MOI.txt", data: "Décompressez ce fichier dans le dossier « public » du projet Zarkesh en remplaçant les fichiers existants, puis mettez le site en ligne.\r\n" },
       ];
       for (const [path, blob] of S.files) files.push({ name: path, data: blob });
-      download(await makeZip(files), `zarkech-publication-${new Date().toISOString().slice(0, 10)}.zip`);
+      download(await makeZip(files), `zarkesh-publication-${new Date().toISOString().slice(0, 10)}.zip`);
       toast("Publication téléchargée."); break;
     }
     case "import-json": {
@@ -727,7 +727,7 @@ document.addEventListener("click", async (e) => {
         try {
           const j = JSON.parse(await f.text());
           if (j.products && j.categories) S.cat = j; else if (j.shop || j.contact) S.set = j; else throw new Error();
-        } catch { toast(`${f.name} n'est pas un fichier Zarkech.`); }
+        } catch { toast(`${f.name} n'est pas un fichier Zarkesh.`); }
       }
       save(); route(); toast("Fichiers importés dans le brouillon."); break;
     }

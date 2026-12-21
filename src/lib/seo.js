@@ -12,26 +12,26 @@ export const ROOMS = {
 };
 
 const PAGES = {
-  "/": ["Zarkech · Tables, douches, portes et tableaux en verre imprimé", "Zarkech imprime le verre en couleurs : tables, parois de douche, portes, tableaux et échiquiers. Choisissez un motif, voyez le produit en 3D et chez vous, puis commandez."],
+  "/": ["Zarkesh · Tables, douches, portes et tableaux en verre imprimé", "Zarkesh imprime le verre en couleurs : tables, parois de douche, portes, tableaux et échiquiers. Choisissez un motif, voyez le produit en 3D et chez vous, puis commandez."],
   "/boutique": ["Produits en verre imprimé", "Tables, séparations de douche, portes, tableaux muraux et échiquiers en verre imprimé. Filtrez par rayon et par motif."],
   "/pieces": ["Pièces aménagées", "Salon, salle de bain, entrée, chambre, bureau : voyez le verre imprimé dans des pièces aménagées et changez le motif."],
   "/motifs": ["Tous les motifs d'impression", "Marbres, zellige, Sidi Bou Saïd, margoum, jasmin, lagon, Sahara, couleurs unies : tous les motifs que nous imprimons sur verre."],
   "/personnaliser": ["Votre image sur verre", "Ajoutez votre photo, votre logo ou votre dessin et voyez-le imprimé sur une table, une porte ou un tableau en verre."],
-  "/showroom": ["Showroom en VR", "Visitez le showroom Zarkech en 3D, sur écran ou avec un casque VR : tous les produits à taille réelle."],
+  "/showroom": ["Showroom en VR", "Visitez le showroom Zarkesh en 3D, sur écran ou avec un casque VR : tous les produits à taille réelle."],
   "/conseils": ["Bien mesurer avant de commander", "Comment mesurer une douche, une porte ou un mur avant de commander un verre sur mesure."],
   "/savoir-faire": ["Impression sur verre et entretien", "Comment le motif est imprimé sur le verre, comment l'entretenir, comment se passent la commande, le retrait et la livraison."],
-  "/contact": ["Contact", "Une question sur un motif, une mesure ou un produit sur mesure ? Écrivez à Zarkech."],
+  "/contact": ["Contact", "Une question sur un motif, une mesure ou un produit sur mesure ? Écrivez à Zarkesh."],
   "/favoris": ["Favoris", "Vos produits préférés, gardés sur cet appareil.", true],
   "/panier": ["Panier", "Votre sélection et l'envoi de la commande.", true],
-  "/mentions-legales": ["Mentions légales", "Éditeur, hébergement, données personnelles et crédits du site Zarkech."],
-  "/conditions-de-vente": ["Conditions de vente", "Paiement, délais, retrait, livraison et retours pour les commandes Zarkech."],
+  "/mentions-legales": ["Mentions légales", "Éditeur, hébergement, données personnelles et crédits du site Zarkesh."],
+  "/conditions-de-vente": ["Conditions de vente", "Paiement, délais, retrait, livraison et retours pour les commandes Zarkesh."],
 };
 
 const clean = (p) => { const x = p.replace(/\/+$/, ""); return x === "" ? "/" : x; };
 
 /** @returns {{ title, description, image, noindex, jsonld }} image : chemin du fichier dans le site */
 export function metaFor(pathname, { catalogue, settings }) {
-  const path = clean(pathname), shop = settings.shop?.name || "Zarkech", share = "assets/partage.jpg";
+  const path = clean(pathname), shop = settings.shop?.name || "Zarkesh", share = "assets/partage.jpg";
   const wrap = (t) => `${t} · ${shop}`;
   const [, kind, id] = path.split("/");
   if (kind === "produit" && id) {

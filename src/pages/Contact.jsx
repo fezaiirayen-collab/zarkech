@@ -23,7 +23,7 @@ export default function Contact() {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));
     if (!f.name.trim() || !f.message.trim()) { toast("Indiquez votre nom et votre message."); return; }
-    const text = `Bonjour ${shop.name || "Zarkech"},\n\n${f.message.trim()}\n\n${f.name.trim()}${f.phone.trim() ? ` · ${f.phone.trim()}` : ""}`;
+    const text = `Bonjour ${shop.name || "Zarkesh"},\n\n${f.message.trim()}\n\n${f.name.trim()}${f.phone.trim() ? ` · ${f.phone.trim()}` : ""}`;
     const via = e.nativeEvent.submitter?.dataset.via || (ch.whatsapp ? "whatsapp" : "email");
     const link = via === "whatsapp" ? whatsappLink(text) : mailLink("Question depuis le site", text);
     if (via === "whatsapp") window.open(link, "_blank", "noopener"); else location.href = link;

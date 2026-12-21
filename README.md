@@ -1,6 +1,6 @@
-# Zarkech — site de verre imprimé en couleurs
+# Zarkesh — site de verre imprimé en couleurs
 
-Boutique en ligne pour les produits en verre imprimé de Zarkech : tables, séparations de douche, portes, tableaux muraux et échiquiers. L'impression numérique rend le verre coloré et opaque.
+Boutique en ligne pour les produits en verre imprimé de Zarkesh : tables, séparations de douche, portes, tableaux muraux et échiquiers. L'impression numérique rend le verre coloré et opaque.
 
 Sur ordinateur, c'est un site web. Sur téléphone, c'est une **application** (onglets, installation sur l'écran d'accueil, fonctionnement hors connexion). Le site est une application **React** (Vite, React Router) publiée en fichiers statiques.
 
@@ -8,11 +8,11 @@ Sur ordinateur, c'est un site web. Sur téléphone, c'est une **application** (o
 
 | Page | Rôle |
 |---|---|
-| Accueil (`/`) | Mosaïque de photos ; sur la grande, toucher un duo de motifs réimprime la table et le triptyque. Motifs, rayons, services, produits à onglets, pièces aménagées, plaque 3D, votre image, étapes de commande |
-| Produits (`/boutique`) | Rayons en photos, filtres par motif et par famille, recherche, tri |
+| Accueil (`/`) | Une photo où toucher un duo de motifs réimprime la table et le triptyque, quatre raccourcis, les rayons, quelques produits, votre image, trois pièces, étapes de commande |
+| Produits (`/boutique`) | Une rangée de rayons, un bouton pour filtrer par motif et trier, recherche |
 | Fiche produit (`/produit/…`) | Photos (en plein écran, avec zoom), **3D à 360°**, **Chez moi** (réalité augmentée à taille réelle), **visite VR** ; motif, taille, sur mesure, votre image ; le même motif sur d'autres produits |
 | Pièces (`/pieces`) | Salon, salle à manger, salle de bain, entrée, chambre, bureau, coin jeu : changer le motif, toucher un repère pour voir le produit |
-| Motifs (`/motifs`) | Tous les motifs en une mosaïque, par famille |
+| Motifs (`/motifs`) | Tous les motifs en grille, une famille à la fois si on le souhaite |
 | Votre image (`/personnaliser`) | Le client ajoute sa photo et voit l'aperçu sur le produit |
 | Showroom VR (`/showroom`) | Tous les produits à taille réelle dans une salle, visitable avec un casque VR |
 | Conseils (`/conseils`) | Mesurer une douche, une porte, un mur, avec schémas |
@@ -112,10 +112,10 @@ Zarkech/
     main.jsx, App.jsx    démarrage et adresses des pages
     pages/               une page par fichier
     components/          en-tête et pied de page, carte produit, photo qui se réimprime, bande à défiler, référencement
-    hero/Plaque.jsx      plaque de verre 3D qui s'imprime (three.js)
+    hero/Plaque.jsx      plaque de verre 3D de la page Impression (three.js)
     lib/                 données, panier, commande, images du client, 3D, VR, showroom, pièces, référencement
     lib/atelier/         motifs, modèles 3D et pièces de la visite VR (partagés avec les outils)
-    styles/zarkech.css   système visuel
+    styles/zarkesh.css   système visuel
   public/                copié tel quel dans le site publié
     admin/, js/, css/    administration (page statique)
     data/                catalogue.json, settings.json, assets.json (inventaire généré)
@@ -139,4 +139,4 @@ Supabase ou Firebase conviennent bien à un site statique comme celui-ci.
 
 ## Crédits
 
-Logo : fourni par Zarkech, vectorisé d'après le fichier d'origine. Motifs, modèles 3D, décors et photos : générés par le code du projet, sans image ni modèle extérieurs. Calcul de lumière des photos : [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) (MIT). Interface : [React](https://react.dev) et [Vite](https://vite.dev) (MIT). Affichage 3D et réalité augmentée : [model-viewer](https://modelviewer.dev) (Apache 2.0). Scène d'accueil, VR, showroom et générateur : [three.js](https://threejs.org) (MIT). Police : Noto Sans (SIL Open Font License).
+Logo : fourni par Zarkesh, vectorisé d'après le fichier d'origine. Motifs, modèles 3D, décors et photos : générés par le code du projet, sans image ni modèle extérieurs. Calcul de lumière des photos : [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) (MIT). Interface : [React](https://react.dev) et [Vite](https://vite.dev) (MIT). Affichage 3D et réalité augmentée : [model-viewer](https://modelviewer.dev) (Apache 2.0). Scène d'accueil, VR, showroom et générateur : [three.js](https://threejs.org) (MIT). Police : Plus Jakarta Sans (SIL Open Font License).

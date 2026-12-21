@@ -1,4 +1,4 @@
-name: Publier le site Zarkech
+name: Publier le site Zarkesh
 
 on:
   push:

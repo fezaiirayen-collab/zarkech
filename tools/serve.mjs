@@ -42,5 +42,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const root = process.argv[2] || "dist";
   const base = process.argv[4] || "/zarkech/";
   const port = Number(process.argv[3]) || 8080;
-  serve(root, port, "0.0.0.0", base).then(() => console.log(`Zarkech : http://127.0.0.1:${port}${base} (réseau local activé, dossier ${root})`));
+  serve(root, port, "0.0.0.0", base).then(() => console.log(`Zarkesh : http://127.0.0.1:${port}${base} (réseau local activé, dossier ${root})`));
 }

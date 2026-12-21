@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../components/ui.jsx";
-import { cardImage, motif, priceLabel, productUrl } from "../lib/data.js";
+import { cardImage, minPrice, motif, priceLabel, productUrl } from "../lib/data.js";
 import { toast } from "../lib/ui.js";
 
 export default function Showroom() {
@@ -27,7 +27,7 @@ export default function Showroom() {
   const img = sel && cardImage(sel, sel.defaultMotif);
   return (
     <>
-      <h1 className="visually-hidden">Showroom virtuel Zarkech</h1>
+      <h1 className="visually-hidden">Showroom virtuel Zarkesh</h1>
       <div className="showroom-wrap" ref={wrap}>
         {!list && !failed && <div className="showroom-loading">Ouverture du showroom…</div>}
         {failed && <div className="showroom-loading"><div className="stack" style={{ textAlign: "center" }}><p>Le showroom 3D n'a pas pu s'ouvrir sur cet appareil.</p><Link className="btn btn-primary" to="/boutique">Voir la boutique</Link></div></div>}
@@ -40,7 +40,7 @@ export default function Showroom() {
             {sel && (
               <div className="showroom-card">
                 <img src={img.thumb} alt="" width="64" height="64" />
-                <div><strong>{sel.name}</strong><span>{motif(sel.defaultMotif)?.name || ""} · {priceLabel(sel)}</span></div>
+                <div><strong>{sel.name}</strong><span>{motif(sel.defaultMotif)?.name}{minPrice(sel) != null && `, ${priceLabel(sel)}`}</span></div>
                 <Link className="btn btn-ink btn-sm" to={productUrl(sel)}>Voir la fiche</Link>
               </div>
             )}

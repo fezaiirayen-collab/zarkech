@@ -1,12 +1,12 @@
-// Service worker Zarkech (application React) : l'application reste utilisable hors connexion après une première visite.
+// Service worker Zarkesh (application React) : l'application reste utilisable hors connexion après une première visite.
 // Navigation : réseau d'abord, sinon la page gardée, sinon l'accueil (l'application affiche la bonne adresse).
 // Code de l'application (app/, noms avec empreinte) et images : cache d'abord. Données : réseau d'abord.
 // Pensez à changer VERSION à chaque publication importante.
-const VERSION = "zarkech-2026-12-20-verre";
-// les photos et modèles 3D ont été refaits : nouveau cache, l'ancien est vidé
-const CORE = `${VERSION}-core`, ASSETS = "zarkech-assets-2", CDN = "zarkech-cdn";
+const VERSION = "zarkech-2026-12-21-confort";
+// le logo et la photo « votre image » ont changé : nouveau cache, l'ancien est vidé (les caches gardent leur préfixe, pour nettoyer aussi les anciens)
+const CORE = `${VERSION}-core`, ASSETS = "zarkech-assets-3", CDN = "zarkech-cdn";
 const CORE_FILES = ["./", "index.html", "offline.html", "manifest.webmanifest", "data/catalogue.json", "data/settings.json", "data/assets.json",
-  "assets/icons/favicon.svg", "assets/logo/symbole.svg", "assets/logo/logo.svg", "assets/logo/logo-clair.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png"];
+  "assets/icons/favicon.svg", "assets/logo/logo.svg", "assets/logo/logo-clair.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

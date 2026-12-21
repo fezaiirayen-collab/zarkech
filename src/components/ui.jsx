@@ -1,18 +1,17 @@
 // Petits composants d'interface communs.
 import { useEffect, useRef } from "react";
-import { NAME } from "./logo-paths.js";
-import { url } from "../lib/data.js";
+import { NAME, SYMBOLE } from "./logo-paths.js";
 
 export function Icon({ name, className = "icon", style }) {
   return <svg className={className} style={style} aria-hidden="true" focusable="false"><use href={`#i-${name}`} /></svg>;
 }
 
-/** Logo Zarkech : symbole d'origine et nom vectorisé (le nom prend la couleur du texte) */
+/** Logo Zarkesh pour l'en-tête : le symbole, puis le nom ; les deux prennent la couleur du texte */
 export function Logo() {
   return (
     <>
-      <img src={url("assets/logo/symbole.svg")} alt="" width="363" height="360" />
-      <svg viewBox={`0 0 ${NAME.w} ${NAME.h}`} aria-hidden="true" focusable="false"><path d={NAME.d} /></svg>
+      <svg className="logo-symbole" viewBox={`0 0 ${SYMBOLE.w} ${SYMBOLE.h}`} aria-hidden="true" focusable="false"><path d={SYMBOLE.d} /></svg>
+      <svg className="logo-nom" viewBox={`0 0 ${NAME.w} ${NAME.h}`} aria-hidden="true" focusable="false"><path d={NAME.d} /></svg>
     </>
   );
 }

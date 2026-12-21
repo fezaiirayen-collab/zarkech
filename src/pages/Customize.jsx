@@ -34,10 +34,10 @@ export default function Customize() {
   const price = priceOf(p, size);
   return (
     <div className="container">
-      <header className="page-head" style={{ marginBottom: 28 }}><h1 className="t-h1">Votre image sur verre</h1><p className="muted measure">Une photo, un logo, un dessin : choisissez le produit, ajoutez votre image et voyez tout de suite le résultat. L'image remplit toute la surface du verre.</p></header>
+      <header className="page-head" style={{ marginBottom: 28 }}><h1 className="t-h1">Votre image sur verre</h1><p className="muted measure">Ajoutez une photo, un logo ou un dessin et voyez tout de suite le résultat.</p></header>
       <div className="atelier">
         <div className="plateau">
-          <div className="cadre">{perso ? <div className="perso-canvas" ref={stage} /> : <><img src={url("assets/votre-image.webp")} alt="Exemple : tableau carré imprimé avec le logo Zarkech" width="1600" height="1200" /><span className="etiquette">Exemple avec notre logo</span></>}</div>
+          <div className="cadre">{perso ? <div className="perso-canvas" ref={stage} /> : <><img src={url("assets/votre-image.webp")} alt="Exemple : tableau carré imprimé avec le logo Zarkesh" width="1600" height="1200" /><span className="etiquette">Exemple avec notre logo</span></>}</div>
           <p className="t-small muted" style={{ marginTop: 10 }}>{perso ? "Aperçu à plat. La 3D et la visite VR appliquent aussi votre image." : "Ajoutez une image pour la voir ici, sur le produit choisi."}</p>
         </div>
         <div style={{ display: "grid", gap: 32 }}>

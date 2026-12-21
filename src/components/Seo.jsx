@@ -15,7 +15,7 @@ const meta = (key, name) => () => { const m = document.createElement("meta"); m.
 export default function Seo() {
   const { pathname, search } = useLocation();
   useEffect(() => {
-    const m = metaFor(pathname, data()), q = new URLSearchParams(search), shop = data().settings.shop?.name || "Zarkech";
+    const m = metaFor(pathname, data()), q = new URLSearchParams(search), shop = data().settings.shop?.name || "Zarkesh";
     // un rayon ou un motif filtré porte son propre titre
     const sub = pathname.startsWith("/boutique") && (category(q.get("cat"))?.name || (motif(q.get("motif")) && `Motif ${motif(q.get("motif")).name}`));
     const title = sub ? `${sub} · ${shop}` : m.title, image = url(m.image), here = new URL(url(pathname.replace(/^\//, ""))).href;

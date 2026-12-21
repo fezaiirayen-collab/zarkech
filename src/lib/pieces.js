@@ -8,7 +8,7 @@ export const DUOS = [["zellige", "lagon"], ["marbre-noir", "sahara"], ["marbre-v
 export const duoImage = ([a, b]) => ({ src: url(`assets/accueil/${a}--${b}.webp`), small: url(`assets/accueil/${a}--${b}-800.webp`), srcset: [800, 1200, 1600].map((w) => `${url(`assets/accueil/${a}--${b}${w < 1600 ? `-${w}` : ""}.webp`)} ${w}w`).join(", ") });
 
 /** lead : produit dont le motif se change sur la photo ; items : produits visibles (spot = clé du repère) */
-export const PIECES = [
+const PIECES = [
   { id: "salon", name: "Salon", duo: true, title: "Un salon, deux motifs", text: "La table basse Carthage et le triptyque changent de motif ensemble. Choisissez un duo : le reste du salon ne bouge pas.",
     items: [{ product: "table-basse-carthage", size: "120x65", spot: "table" }, { product: "triptyque", size: "40x100", spot: "art" }] },
   { id: "salle-a-manger", name: "Salle à manger", lead: "table-hammamet", title: "Une table pour six", text: "Le plateau Hammamet de 180 × 90 cm est imprimé d'un bord à l'autre. Au mur, un tableau carré en motif Sahara lui répond.",
@@ -43,16 +43,13 @@ export function focus(productId) {
   return v ? `${at(v[0], 0.65)} ${at(v[1], 0.75)}` : "50% 50%";
 }
 
-/** Un motif se montre sur la pièce qui le met le mieux en valeur */
-const SHOWN_ON = { zellige: "table-basse-medina", "marbre-noir": "table-hammamet", lagon: "paroi-walk-in", "sidi-bou": "porte-battante", sahara: "tableau-paysage", margoum: "porte-coulissante-applique", jasmin: "tableau-portrait", olivier: "porte-douche-coulissante", "marbre-vert": "tableau-carre", "marbre-carrare": "table-basse-carthage", terrazzo: "table-basse-carthage", noyer: "table-hammamet", brume: "porte-douche-coulissante" };
-export const motifOrder = Object.keys(SHOWN_ON);
-
-/** Motif le plus lisible en tout petit (pastilles de l'accueil, menu) */
+/** Motif le plus lisible en tout petit (menus) */
 const VIFS = ["zellige", "lagon", "sidi-bou", "sahara", "echecs-medina"];
-export const motifVif = (p) => (VIFS.includes(p.defaultMotif) ? p.defaultMotif : VIFS.find((m) => p.motifs.includes(m)) || p.defaultMotif);
+const motifVif = (p) => (VIFS.includes(p.defaultMotif) ? p.defaultMotif : VIFS.find((m) => p.motifs.includes(m)) || p.defaultMotif);
 
-/** Photo qui montre un motif, avec son cadrage */
-export function motifScene(motifId, all) {
-  const p = product(SHOWN_ON[motifId]) || all.find((x) => x.motifs.includes(motifId));
-  return p && p.motifs.includes(motifId) ? { p, image: sceneImage(p, motifId), position: focus(p.id) } : null;
+/** Produit et motif qui représentent un rayon (accueil, menus) */
+const VITRINE = { tables: ["table-basse-medina", "zellige"], douche: ["paroi-walk-in", "lagon"], portes: ["porte-battante", "sidi-bou"], tableaux: ["tableau-paysage", "sahara"], echecs: ["jeu-echecs-medina", "echecs-medina"] };
+export function vitrine(rayon, all) {
+  const [id, m] = VITRINE[rayon] || [], du = all.filter((p) => p.category === rayon), p = du.find((x) => x.id === id) || du.find((x) => x.featured) || du[0];
+  return p ? { p, m: p.motifs.includes(m) ? m : motifVif(p) } : null;
 }

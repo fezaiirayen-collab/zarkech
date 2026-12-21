@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Icon, styleOf } from "../components/ui.jsx";
-import { focus } from "../lib/pieces.js";
-import { products, categories, data, swatchStyle, service, settings, product, sceneImage } from "../lib/data.js";
+import Impression from "../components/Impression.jsx";
+import { products, categories, data, swatchStyle, service, settings } from "../lib/data.js";
 import { channels } from "../lib/order.js";
 
 export default function Craft() {
@@ -12,14 +12,12 @@ export default function Craft() {
   const care = categories().map((c) => [c.name, [...new Set(products().filter((p) => p.category === c.id).map((p) => p.care).filter(Boolean))]]).filter(([, v]) => v.length);
   const ch = channels();
   const how = [ch.whatsapp && "WhatsApp", ch.email && "e-mail"].filter(Boolean).join(" ou ");
-  const p = product("porte-battante");
-  const s = p && sceneImage(p, p.defaultMotif);
   return (
     <div className="container">
       <header className="page-head"><h1 className="t-h1">L'impression sur verre</h1>
-        <p className="muted measure">Le motif est imprimé directement sur le verre. Le verre prend la couleur du motif et n'est plus transparent : on voit l'image, pas ce qu'il y a derrière.</p>
+        <p className="muted measure">Le motif est imprimé directement sur le verre, qui devient coloré et opaque.</p>
       </header>
-      {s && <div className="large-photo"><img src={s.small || s.src} srcSet={s.srcset} sizes="100vw" alt={`${p.name} en motif imprimé`} width="1600" height="1200" style={{ objectPosition: focus(p.id) }} /><span className="etiquette">Rendu 3D</span></div>}
+      <div style={{ marginTop: 24 }}><Impression /></div>
       <div className="prose rubriques">
         <section><h2>Ce que l'on peut imprimer</h2><div>
         <ul className="familles">{fams.map((f) => { const l = motifs.filter((m) => m.family === f); return (

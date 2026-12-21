@@ -30,7 +30,7 @@ export function totals(lines) {
 /** Texte de la commande (WhatsApp, e-mail, administration) */
 export function orderText(code, lines, customer, reception) {
   const { det, known, sum } = totals(lines);
-  const out = [`Bonjour ${settings().shop?.name || "Zarkech"}, voici ma commande :`, `Commande ${code}`, ""];
+  const out = [`Bonjour ${settings().shop?.name || "Zarkesh"}, voici ma commande :`, `Commande ${code}`, ""];
   det.forEach((d, i) => {
     const l = lines[i];
     out.push(`${i + 1}) ${d.p.name}`);

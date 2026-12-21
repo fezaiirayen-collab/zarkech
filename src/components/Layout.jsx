@@ -1,15 +1,15 @@
-// Habillage : bandeau, en-tête, menu des produits, recherche, onglets de l'application, pied de page.
+// Habillage : en-tête, menu des produits, recherche, onglets de l'application, pied de page.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { Icon, Logo, Sheet, styleOf } from "./ui.jsx";
-import { categories, products, product, category, motif, settings, service, cardImage, sceneImage, productUrl, swatchStyle, data, url } from "../lib/data.js";
-import { motifVif } from "../lib/pieces.js";
+import { categories, products, product, category, motif, settings, service, cardImage, productUrl, swatchStyle, data, url } from "../lib/data.js";
+import { vitrine } from "../lib/pieces.js";
 import { toggleFavorite } from "../lib/store.js";
 import { norm, toast } from "../lib/ui.js";
 import { useCart, useFavorites, useInstall } from "../hooks.js";
 
 const TITLES = { "/boutique": "Produits", "/panier": "Panier", "/favoris": "Favoris", "/personnaliser": "Votre image", "/showroom": "Showroom", "/contact": "Contact", "/savoir-faire": "Impression et entretien", "/conseils": "Conseils", "/motifs": "Motifs", "/pieces": "Pièces", "/mentions-legales": "Mentions légales", "/conditions-de-vente": "Conditions de vente" };
-const leadOf = (c) => products().find((p) => p.category === c.id && p.featured) || products().find((p) => p.category === c.id);
+const vignette = (c, all) => { const v = vitrine(c.id, all); return v && cardImage(v.p, v.m).thumb; };
 
 export default function Layout() {
   const loc = useLocation(), nav = useNavigate(), navType = useNavigationType();
@@ -18,11 +18,11 @@ export default function Layout() {
   const current = path.startsWith("/produit/") ? product(decodeURIComponent(path.split("/")[2] || "")) : null;
   const [menu, setMenu] = useState(false), [search, setSearch] = useState(false), [mega, setMega] = useState(false), [ios, setIos] = useState(false);
   const count = useCart().reduce((n, l) => n + l.qty, 0), favs = useFavorites(), install = useInstall();
-  const shop = settings().shop?.name || "Zarkech";
+  const shop = settings().shop?.name || "Zarkesh";
   const top = useRef(null);
-  // accueil sur téléphone : la grande recherche défile, une loupe la remplace dans l'en-tête
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => { const on = () => setScrolled(scrollY > 70); on(); addEventListener("scroll", on, { passive: true }); return () => removeEventListener("scroll", on); }, []);
+  // téléphone : le titre rejoint l'en-tête quand celui de la page est sorti de l'écran (pas de titre en double)
+  const [y, setY] = useState(0);
+  useEffect(() => { const on = () => setY(scrollY < 56 ? 0 : scrollY < 460 ? 1 : 2); on(); addEventListener("scroll", on, { passive: true }); return () => removeEventListener("scroll", on); }, []);
 
   // nouvelle page : en haut ; retour arrière : le navigateur garde la position
   useLayoutEffect(() => {
@@ -46,7 +46,6 @@ export default function Layout() {
     if (navigator.share) navigator.share(d).catch(() => {}); else navigator.clipboard?.writeText(location.href).then(() => toast("Lien copié"));
   };
   const title = TITLES[path] || current?.name || (path.startsWith("/pieces/") ? "Pièces" : "");
-  const perks = [service("pickup") && ["store", `${service("pickup").label} gratuit`.replace("gratuit", /gratuit/i.test(service("pickup").text) ? "gratuit" : "").trim()], service("delivery") && ["truck", service("delivery").label], service("customSize") && ["ruler", service("customSize").label]].filter(Boolean);
 
   return (
     <div className={`app ${home ? "home" : "inner"}`}>
@@ -54,23 +53,20 @@ export default function Layout() {
       {data().preview && (
         <div className="apercu" role="status">Aperçu des modifications, pas encore publiées <button type="button" onClick={() => { sessionStorage.removeItem("zk-preview"); location.reload(); }}>Quitter l'aperçu</button></div>
       )}
-      <div className="util sur-encre">
-        <div className="container">
-          {perks.map(([ic, t]) => <span key={t}><Icon name={ic} />{t}</span>)}
-          <div className="fin"><Link to="/conseils">Conseils</Link><Link to="/contact">Contact</Link></div>
-        </div>
-      </div>
       <header className="top" ref={top}>
         <div className="container top-in">
           {!home && <button className="icon-btn back" type="button" onClick={back} aria-label="Retour"><Icon name="arrow-left" /></button>}
           <Link className="logo" to="/" aria-label={`${shop}, accueil`}><Logo /></Link>
-          <span className="top-title">{!home && title}</span>
+          {home
+            ? <button className="search-field search-pill mobile-only" type="button" onClick={() => setSearch(true)}><Icon name="search" />Rechercher</button>
+            : <span className={`top-title ${y < (current ? 2 : showroom || path.startsWith("/pieces/") ? 0 : 1) ? "cache" : ""}`}>{title}</span>}
           <nav className="nav" aria-label="Navigation principale">
             <button type="button" aria-expanded={mega} aria-controls="mega" className={path === "/boutique" || current ? "active" : ""} onClick={() => setMega((v) => !v)}>Produits <Icon name="chevron-down" /></button>
             <NavLink to="/pieces">Pièces</NavLink>
             <NavLink to="/motifs">Motifs</NavLink>
             {service("customImage") && <NavLink to="/personnaliser">Votre image</NavLink>}
-            <NavLink to="/showroom">Showroom VR</NavLink>
+            <NavLink to="/showroom">Showroom</NavLink>
+            {mega && <Mega />}
           </nav>
           <DesktopSearch key={path} />
           <div className="top-actions">
@@ -81,7 +77,7 @@ export default function Layout() {
               </>
             ) : (
               <>
-                {(!home || scrolled) && <button className="icon-btn mobile-only" type="button" onClick={() => setSearch(true)} aria-label="Rechercher"><Icon name="search" /></button>}
+                {!home && <button className="icon-btn mobile-only" type="button" onClick={() => setSearch(true)} aria-label="Rechercher"><Icon name="search" /></button>}
                 <button className="icon-btn mobile-only" type="button" onClick={() => setMenu(true)} aria-label="Menu"><Icon name="menu" /></button>
               </>
             )}
@@ -89,9 +85,7 @@ export default function Layout() {
             <Link className="icon-btn desktop-only" to="/panier" aria-label={`Panier${count ? `, ${count}` : ""}`}><Icon name="bag" />{count > 0 && <span className="badge">{count > 99 ? "99+" : count}</span>}</Link>
           </div>
         </div>
-        {mega && <Mega />}
       </header>
-      {home && <div className="container accueil-recherche"><button className="search-field search-pill" type="button" onClick={() => setSearch(true)}><Icon name="search" />Que cherchez-vous ?</button></div>}
 
       <main id="main" tabIndex={-1} style={{ outline: "none" }}><Outlet /></main>
 
@@ -108,14 +102,9 @@ export default function Layout() {
 
       <Sheet open={menu} onClose={closeMenu} title="Menu">
         <ul className="menu-list">
-          {categories().map((c) => { const p = leadOf(c); return <li key={c.id}><Link to={`/boutique?cat=${c.id}`}>{p && <img src={cardImage(p, motifVif(p)).thumb} alt="" width="44" height="44" loading="lazy" />}{c.name}<Icon name="chevron-right" /></Link></li>; })}
-          <li><Link to="/pieces"><Icon name="home" />Pièces aménagées<Icon name="chevron-right" /></Link></li>
-          <li><Link to="/motifs"><Icon name="palette" />Tous les motifs<Icon name="chevron-right" /></Link></li>
-          {service("customImage") && <li><Link to="/personnaliser"><Icon name="image" />Votre image sur verre<Icon name="chevron-right" /></Link></li>}
-          <li><Link to="/conseils"><Icon name="ruler" />Bien mesurer<Icon name="chevron-right" /></Link></li>
-          <li><Link to="/savoir-faire"><Icon name="layers" />Impression et entretien<Icon name="chevron-right" /></Link></li>
-          <li><Link to="/contact"><Icon name="phone" />Contact<Icon name="chevron-right" /></Link></li>
-          {install.can && <li><button type="button" onClick={doInstall}><Icon name="download" />Installer l'application</button></li>}
+          {categories().map((c) => <li key={c.id}><Link to={`/boutique?cat=${c.id}`}><img src={vignette(c, products())} alt="" width="44" height="44" loading="lazy" />{c.name}<Icon name="chevron-right" /></Link></li>)}
+          {[["piece", "Pièces", "/pieces", "suite"], ["palette", "Motifs", "/motifs"], service("customImage") && ["image", "Votre image sur verre", "/personnaliser"], ["ruler", "Bien mesurer", "/conseils"], ["layers", "Impression et entretien", "/savoir-faire"], ["phone", "Contact", "/contact"]].filter(Boolean).map(([ic, t, to, cl]) => <li key={to} className={cl}><Link to={to}><span className="rond"><Icon name={ic} /></span>{t}<Icon name="chevron-right" /></Link></li>)}
+          {install.can && <li><button type="button" onClick={doInstall}><span className="rond"><Icon name="download" /></span>Installer l'application</button></li>}
         </ul>
       </Sheet>
       <SearchSheet open={search} onClose={closeSearch} />
@@ -123,7 +112,7 @@ export default function Layout() {
         <ol className="stack" style={{ listStyle: "decimal", paddingLeft: 20 }}>
           <li>Dans Safari, touchez le bouton Partager.</li>
           <li>Choisissez « Sur l'écran d'accueil ».</li>
-          <li>Touchez « Ajouter » : l'icône Zarkech apparaît avec vos applications.</li>
+          <li>Touchez « Ajouter » : l'icône Zarkesh apparaît avec vos applications.</li>
         </ol>
       </Sheet>
     </div>
@@ -131,19 +120,11 @@ export default function Layout() {
 }
 
 function Mega() {
+  const all = products(), nb = (n) => `${n} produit${n > 1 ? "s" : ""}`;
   return (
-    <div className="mega desktop-only" id="mega">
-      <div className="container mega-in">
-        {categories().map((c) => {
-          const list = products().filter((p) => p.category === c.id), p = leadOf(c), im = p && sceneImage(p, p.defaultMotif);
-          return (
-            <div className="mega-col" key={c.id}>
-              <Link to={`/boutique?cat=${c.id}`}>{im && <img src={im.small || im.src} alt="" width="800" height="600" />}{c.name}</Link>
-              <ul>{list.map((x) => <li key={x.id}><Link to={productUrl(x)}>{x.name}</Link></li>)}</ul>
-            </div>
-          );
-        })}
-      </div>
+    <div className="mega" id="mega">
+      {categories().map((c) => <Link key={c.id} to={`/boutique?cat=${c.id}`}><img src={vignette(c, all)} alt="" width="56" height="56" /><span>{c.short || c.name}<small>{nb(all.filter((p) => p.category === c.id).length)}</small></span></Link>)}
+      <Link to="/boutique"><span className="rond"><Icon name="grid" /></span><span>Tout voir<small>{nb(all.length)}</small></span></Link>
     </div>
   );
 }
@@ -163,10 +144,10 @@ function Hits({ q, hits, onPick }) {
   const pop = ["zellige", "marbre-noir", "lagon", "sidi-bou", "sahara", "jasmin"].map(motif).filter(Boolean);
   if (!hits) return (
     <>
-      <p className="sugg-title">Motifs</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{pop.map((m) => <Link key={m.id} className="cat" to={`/boutique?motif=${m.id}`} onClick={onPick}><span className="rond" style={styleOf(`${swatchStyle(m)};background-size:cover`)} />{m.name}</Link>)}</div>
-      <p className="sugg-title" style={{ marginTop: 20 }}>Rayons</p>
+      <p className="sugg-title">Rayons</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{categories().map((c) => <Link key={c.id} className="chip" to={`/boutique?cat=${c.id}`} onClick={onPick}>{c.short || c.name}</Link>)}</div>
+      <p className="sugg-title" style={{ marginTop: 22 }}>Motifs</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{pop.map((m) => <Link key={m.id} className="cat" to={`/boutique?motif=${m.id}`} onClick={onPick}><span className="rond" style={styleOf(`${swatchStyle(m)};background-size:cover`)} />{m.name}</Link>)}</div>
     </>
   );
   if (!hits.length) return <p className="muted t-small" role="status">Aucun produit pour « {q} ». Essayez « table », « douche » ou un motif comme « marbre ».</p>;
@@ -182,7 +163,7 @@ function DesktopSearch() {
     <div className="search" ref={box} onBlur={(e) => { if (!box.current.contains(e.relatedTarget)) setOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); e.target.blur?.(); } }}>
       <form className="search-field" role="search" onSubmit={(e) => { e.preventDefault(); setOpen(false); nav(`/boutique${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`); }}>
         <Icon name="search" />
-        <input ref={inp} type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Que cherchez-vous ?" autoComplete="off" aria-label="Rechercher un produit ou un motif" />
+        <input ref={inp} type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Rechercher" autoComplete="off" aria-label="Rechercher un produit ou un motif" />
         {q && <button className="search-clear" type="button" aria-label="Effacer la recherche" onClick={() => { setQ(""); inp.current?.focus(); }}><Icon name="close" /></button>}
       </form>
       {open && <div className="search-panel" tabIndex={-1}><Hits q={q} hits={hits} onPick={() => setOpen(false)} /></div>}
@@ -215,24 +196,24 @@ function Footer({ onInstall }) {
     c.facebook && <li key="fb"><a href={c.facebook} rel="noopener">Facebook</a></li>,
   ].filter(Boolean);
   return (
-    <footer className="pied sur-encre">
+    <footer className="pied">
       <div className="container pied-in">
         <div className="marque">
-          <Link to="/" aria-label={`${s.shop?.name || "Zarkech"}, accueil`}><img src={url("assets/logo/logo-clair.svg")} alt="Zarkech Glass Innovation" width="644" height="596" loading="lazy" /></Link>
-          <p>Tables, parois de douche, portes, tableaux et échiquiers en verre imprimé en couleurs.</p>
-          {onInstall && <button className="btn btn-outline-light btn-sm" type="button" onClick={onInstall}><Icon name="download" />Installer l'application</button>}
+          <Link to="/" aria-label={`${s.shop?.name || "Zarkesh"}, accueil`}><img src={url("assets/logo/logo.svg")} alt="Zarkesh" width="623" height="819" loading="lazy" /></Link>
+          <p>Tables, douches, portes, tableaux et échiquiers en verre imprimé en couleurs.</p>
+          {contact.length > 0 && <ul className="telephone-seul">{contact}</ul>}
+          {onInstall && <button className="btn btn-sm" type="button" onClick={onInstall}><Icon name="download" />Installer l'application</button>}
         </div>
         <div className="colonnes">
           <div><h2>Produits</h2><ul>{categories().map((cat) => <li key={cat.id}><Link to={`/boutique?cat=${cat.id}`}>{cat.name}</Link></li>)}</ul></div>
-          <div><h2>Inspiration</h2><ul><li><Link to="/pieces">Pièces aménagées</Link></li><li><Link to="/motifs">Tous les motifs</Link></li>{service("customImage") && <li><Link to="/personnaliser">Votre image sur verre</Link></li>}<li><Link to="/showroom">Showroom VR</Link></li></ul></div>
+          <div><h2>Inspiration</h2><ul><li><Link to="/pieces">Pièces</Link></li><li><Link to="/motifs">Motifs</Link></li>{service("customImage") && <li><Link to="/personnaliser">Votre image sur verre</Link></li>}<li><Link to="/showroom">Showroom VR</Link></li></ul></div>
           <div><h2>Aide</h2><ul><li><Link to="/conseils">Bien mesurer</Link></li><li><Link to="/savoir-faire">Impression et entretien</Link></li><li><Link to="/savoir-faire#reception">Livraison et retrait</Link></li><li><Link to="/contact">Contact</Link></li></ul></div>
           <div><h2>Nous joindre</h2><ul>{contact.length ? contact : <li>Coordonnées bientôt en ligne</li>}</ul></div>
         </div>
       </div>
       <div className="container fin">
-        <span>© {new Date().getFullYear()} {s.shop?.name || "Zarkech"}</span>
-        <span>Images des produits : rendus 3D</span>
-        <span style={{ display: "flex", gap: 20 }}>{s.legal?.terms && <Link to="/conditions-de-vente">Conditions de vente</Link>}<Link to="/mentions-legales">Mentions légales</Link></span>
+        <span>© {new Date().getFullYear()} {s.shop?.name || "Zarkesh"}</span>
+        <span className="liens"><Link className="telephone-seul" to="/contact">Contact</Link>{s.legal?.terms && <Link to="/conditions-de-vente">Conditions de vente</Link>}<Link to="/mentions-legales">Mentions légales</Link></span>
       </div>
     </footer>
   );
