@@ -205,11 +205,15 @@ await Promise.all([
     await a2.evaluate(() => { window.__installee = true; for (const m of window.__mq) { m.matches = true; const e = new Event("change"); e.matches = true; m.dispatchEvent(e); } });
     await a2.locator("#ouverture svg").waitFor({ timeout: 8000 });
     ok("juste après l'installation, elle joue dans la fenêtre de l'application", true);
-    const a3 = await appli(true, true), t3 = Date.now(); await a3.goto(B + "?source=app", { waitUntil: "commit" }); await a3.locator("#ouverture svg").waitFor({ timeout: 8000 });
-    await a3.locator("#ouverture").waitFor({ state: "detached", timeout: 5000 });
-    ok("application avec « Réduire les animations » : le logo sans mouvement, plus court", true, `${((Date.now() - t3) / 1000).toFixed(1)} s`);
-    const p4 = await ctx.newPage(); await p4.emulateMedia({ reducedMotion: "reduce" }); await go(p4, "produit/porte-battante");
-    ok("rien avec « Réduire les animations »", (await p4.locator("#ouverture").count()) === 0);
+    // « Réduire les animations » : l'ouverture bouge quand même (choix du client) ; le logo change de place et de taille
+    const logo = (p) => p.evaluate(() => { const r = [...document.querySelectorAll("#ouverture image")].map((i) => i.getBoundingClientRect()).find((q) => q.width > 0); return r ? `${Math.round(r.left)},${Math.round(r.width)}` : "-"; });
+    const a3 = await appli(true, true); await a3.goto(B + "?source=app", { waitUntil: "commit" }); await a3.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    await a3.waitForTimeout(150); const l1 = await logo(a3); await a3.waitForTimeout(700); const l2 = await logo(a3);
+    ok("application avec « Réduire les animations » : le logo bouge quand même", l1 !== "-" && l2 !== "-" && l1 !== l2, `${l1} → ${l2}`);
+    const p4 = await ctx.newPage(); await p4.emulateMedia({ reducedMotion: "reduce" }); await p4.goto(B + "produit/porte-battante", { waitUntil: "commit" });
+    await p4.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    ok("navigateur avec « Réduire les animations » : elle joue aussi", true);
+    await p4.locator("#ouverture").tap(); await p4.locator("#ouverture").waitFor({ state: "detached", timeout: 2000 });
     await p4.locator(".vues button", { hasText: "3D" }).click(); await p4.locator("model-viewer").waitFor({ state: "attached", timeout: 30000 });
     ok("ni rotation automatique de la 3D", !(await p4.locator("model-viewer").evaluate((m) => m.hasAttribute("auto-rotate"))));
   }),

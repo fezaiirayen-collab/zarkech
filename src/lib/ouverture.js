@@ -1,14 +1,13 @@
 // Animation d'ouverture : le symbole, puis le nom qui s'écrit (export Jitter nettoyé par tools/ouverture.mjs).
 // Elle joue pendant que l'application se charge ; un appui ou une touche la passe.
-// Avec « Réduire les animations » (application installée), le logo s'affiche sans bouger, puis s'efface.
+// Elle joue aussi avec « Réduire les animations » : elle est courte et un appui la passe (choix du client).
 import lottie from "lottie-web/build/player/lottie_light";
 
 const html = document.documentElement;
 
 export function jouer(el) {
-  const fixe = html.classList.contains("ouverture-fixe");
   const fin = () => {
-    html.classList.remove("avec-ouverture", "ouverture-fixe"); // la page défile de nouveau
+    html.classList.remove("avec-ouverture"); // la page défile de nouveau
     if (!el.isConnected || el.classList.contains("part")) return;
     el.classList.add("part");
     setTimeout(() => el.remove(), 450);
@@ -21,11 +20,8 @@ export function jouer(el) {
     .then((data) => {
       if (!el.isConnected || el.classList.contains("part")) return;
       // une copie : lottie modifie les données reçues, et l'animation peut rejouer (juste après l'installation)
-      const a = lottie.loadAnimation({ container: el.querySelector("#ouverture-anim"), renderer: "svg", loop: false, autoplay: !fixe, animationData: structuredClone(data), rendererSettings: { preserveAspectRatio: "xMidYMid meet" } });
-      a.addEventListener("DOMLoaded", () => {
-        clearTimeout(attente);
-        if (fixe) { a.goToAndStop(a.totalFrames - 1, true); setTimeout(fin, 1300); } // dernière image : le logo et le nom, immobiles
-      });
+      const a = lottie.loadAnimation({ container: el.querySelector("#ouverture-anim"), renderer: "svg", loop: false, autoplay: true, animationData: structuredClone(data), rendererSettings: { preserveAspectRatio: "xMidYMid meet" } });
+      a.addEventListener("DOMLoaded", () => clearTimeout(attente));
       a.addEventListener("complete", () => setTimeout(fin, 200));
       a.addEventListener("data_failed", fin);
     })
@@ -40,7 +36,6 @@ export function rejouer() {
   el.setAttribute("aria-hidden", "true");
   el.innerHTML = '<div id="ouverture-anim"></div>';
   html.classList.add("avec-ouverture");
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) html.classList.add("ouverture-fixe");
   document.body.prepend(el);
   jouer(el);
 }

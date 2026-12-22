@@ -84,11 +84,11 @@ Style : murs à la chaux, sols en terre cuite, calcaire ou bois, olivier en pot,
 De vraies photos peuvent les remplacer à tout moment depuis l'administration : même cadrage, même lumière du jour, mêmes matières.
 
 ## Mouvement
-- **Ouverture** : à la première ouverture de chaque visite, l'animation du client (faite avec Jitter) : le symbole apparaît seul, sans le petit nom dessous, glisse à gauche, puis « ZARKESH » s'écrit en grand lettre par lettre ; 2,6 s, puis un fondu. Un appui la passe. Dans le navigateur : une fois par visite, jamais dans un onglet ouvert depuis le site ni avec « Réduire les animations ». Dans l'application installée : à chaque démarrage, et juste après l'installation (l'onglet devient alors la fenêtre de l'application sans se recharger) ; avec « Réduire les animations », le logo s'affiche sans bouger puis s'efface. Jamais pour un robot. Fichier : `public/assets/ouverture.json`.
+- **Ouverture** : à la première ouverture de chaque visite, l'animation du client (faite avec Jitter) : le symbole apparaît seul, sans le petit nom dessous, glisse à gauche, puis « ZARKESH » s'écrit en grand lettre par lettre ; 2,6 s, puis un fondu. Un appui la passe. Dans le navigateur : une fois par visite, jamais dans un onglet ouvert depuis le site. Dans l'application installée : à chaque démarrage, et juste après l'installation (l'onglet devient alors la fenêtre de l'application sans se recharger). Elle joue aussi avec « Réduire les animations » (choix du client, 22 décembre 2026 : son téléphone a ce réglage) ; elle reste courte et un appui la passe. Jamais pour un robot. Fichier : `public/assets/ouverture.json`.
 - **Réimpression** : une barre verticale blanche, comme celles du logo, traverse la photo en 1,05 s et le nouveau motif apparaît derrière elle. C'est la seule animation marquante du site. Sur l'accueil, une seule démonstration, puis plus rien ne bouge.
 - **Vue 3D** : le produit tourne lentement sur lui-même (18° par seconde, comme ikea-vr), s'arrête dès qu'on le touche et repart 1,5 s après.
 - Feuilles et menus : 0,2 à 0,4 s.
-- « Réduire les animations » : pas d'ouverture animée, pas de rotation automatique, le motif change d'un coup.
+- « Réduire les animations » : pas de rotation automatique, le motif change d'un coup. Seule exception : l'animation d'ouverture.
 
 ## À éviter
 - Texte posé sur une photo, panneaux de couleur, capitales, cadres et lignes inutiles.
