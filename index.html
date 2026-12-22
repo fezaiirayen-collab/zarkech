@@ -17,20 +17,25 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" />
 </head>
 <body>
-  <!-- animation d'ouverture : une fois par visite (?intro=1 la force, pour l'essayer) -->
+  <!-- animation d'ouverture : une fois par visite dans le navigateur, à chaque démarrage de l'application installée (?intro=1 la force, pour l'essayer) -->
   <div id="ouverture" aria-hidden="true"><div id="ouverture-anim"></div></div>
   <script>
     (function () {
       var o = document.getElementById("ouverture"), html = document.documentElement, force = /[?&]intro=1\b/.test(location.search), deja = false;
       var appli = new URL("./", document.querySelector('link[rel="manifest"]').href).href; // adresse de l'application
+      var installee = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      var reduit = matchMedia("(prefers-reduced-motion: reduce)").matches, interne = document.referrer.indexOf(appli) === 0;
+      var robot = navigator.webdriver || /bot|crawl|spider|lighthouse|headless|preview/i.test(navigator.userAgent);
       try { deja = sessionStorage.getItem("zk-ouverture") === "1"; sessionStorage.setItem("zk-ouverture", "1"); } catch (e) {}
-      // pas d'animation : déjà vue pendant la visite, onglet ouvert depuis une page du site, robot, « Réduire les animations »
-      var non = !force && (deja || document.referrer.indexOf(appli) === 0 || navigator.webdriver || /bot|crawl|spider|lighthouse|headless|preview/i.test(navigator.userAgent) || matchMedia("(prefers-reduced-motion: reduce)").matches);
+      // navigateur : pas si déjà vue pendant la visite, dans un onglet ouvert depuis le site, ni avec « Réduire les animations »
+      // application installée : à chaque démarrage, sauf lien interne pendant la même session ; avec « Réduire les animations », le logo sans mouvement
+      var non = !force && (robot || (installee ? (deja && interne) : (deja || interne || reduit)));
       if (non) { o.remove(); return; }
       html.classList.add("avec-ouverture");
+      if (reduit && !force) html.classList.add("ouverture-fixe");
       // l'animation se télécharge tout de suite, en même temps que l'application
       window.zkOuverture = fetch(appli + "assets/ouverture.json").then(function (r) { return r.json(); });
-      setTimeout(function () { o.remove(); html.classList.remove("avec-ouverture"); }, 7000); // filet : la page s'affiche quoi qu'il arrive
+      setTimeout(function () { o.remove(); html.classList.remove("avec-ouverture", "ouverture-fixe"); }, 7000); // filet : la page s'affiche quoi qu'il arrive
     })();
   </script>
   <noscript><style>#ouverture { display: none; }</style></noscript>

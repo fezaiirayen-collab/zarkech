@@ -189,6 +189,25 @@ await Promise.all([
     const p3 = await ctx.newPage(); await p3.goto(B, { waitUntil: "commit" }); await p3.locator("#ouverture svg").waitFor({ timeout: 8000 });
     await p3.locator("#ouverture").tap(); await p3.locator("#ouverture").waitFor({ state: "detached", timeout: 2000 });
     ok("un appui la passe", true);
+    // application installée : le mode « standalone » est imité (Chromium sans écran ne l'a pas)
+    const appli = async (installee, reduit) => {
+      const p = await ctx.newPage(); if (reduit) await p.emulateMedia({ reducedMotion: "reduce" });
+      await p.addInitScript((v) => { window.__installee = v; window.__mq = []; const vrai = matchMedia.bind(window); window.matchMedia = (q) => { if (!q.includes("display-mode: standalone")) return vrai(q); const m = Object.assign(new EventTarget(), { matches: window.__installee, media: q, addListener() {}, removeListener() {} }); window.__mq.push(m); return m; }; }, installee);
+      return p;
+    };
+    const a1 = await appli(true); await a1.goto(B + "?source=app", { waitUntil: "commit" }); await a1.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    ok("l'application installée la joue à son démarrage", true);
+    await a1.locator("#ouverture").tap(); await a1.locator("#ouverture").waitFor({ state: "detached", timeout: 2000 });
+    await a1.goto(B + "produit/porte-battante", { waitUntil: "load", referer: B });
+    ok("pas sur un lien interne de l'application", (await a1.locator("#ouverture").count()) === 0);
+    const a2 = await appli(false); await a2.goto(B, { waitUntil: "commit" }); await a2.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    await a2.locator("#ouverture").tap(); await a2.locator("#ouverture").waitFor({ state: "detached", timeout: 2000 });
+    await a2.evaluate(() => { window.__installee = true; for (const m of window.__mq) { m.matches = true; const e = new Event("change"); e.matches = true; m.dispatchEvent(e); } });
+    await a2.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    ok("juste après l'installation, elle joue dans la fenêtre de l'application", true);
+    const a3 = await appli(true, true), t3 = Date.now(); await a3.goto(B + "?source=app", { waitUntil: "commit" }); await a3.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    await a3.locator("#ouverture").waitFor({ state: "detached", timeout: 5000 });
+    ok("application avec « Réduire les animations » : le logo sans mouvement, plus court", true, `${((Date.now() - t3) / 1000).toFixed(1)} s`);
     const p4 = await ctx.newPage(); await p4.emulateMedia({ reducedMotion: "reduce" }); await go(p4, "produit/porte-battante");
     ok("rien avec « Réduire les animations »", (await p4.locator("#ouverture").count()) === 0);
     await p4.locator(".vues button", { hasText: "3D" }).click(); await p4.locator("model-viewer").waitFor({ state: "attached", timeout: 30000 });

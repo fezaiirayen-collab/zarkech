@@ -8,7 +8,9 @@ import "./styles/zarkesh.css";
 
 // animation d'ouverture (préparée dans index.html) : elle joue pendant que les données se chargent
 const ouverture = document.getElementById("ouverture");
-if (ouverture) import("./lib/ouverture.js").then((m) => m.jouer(ouverture)).catch(() => { ouverture.remove(); document.documentElement.classList.remove("avec-ouverture"); });
+if (ouverture) import("./lib/ouverture.js").then((m) => m.jouer(ouverture)).catch(() => { ouverture.remove(); document.documentElement.classList.remove("avec-ouverture", "ouverture-fixe"); });
+// juste après l'installation, l'onglet devient la fenêtre de l'application (sans se recharger) : l'ouverture joue à ce moment-là
+matchMedia("(display-mode: standalone)").addEventListener?.("change", (e) => { if (e.matches) import("./lib/ouverture.js").then((m) => m.rejouer()).catch(() => {}); });
 
 injectSprite(); // icônes partagées (aussi utilisées par les modules 3D, VR et réalité augmentée)
 await loadData();
