@@ -64,6 +64,7 @@ await Promise.all([
     await page.locator(".search-panel .hits a").first().waitFor();
     ok("la recherche propose des produits", await page.locator(".search-panel .hits a").count() > 2);
     await box.press("Enter"); await page.waitForURL("**/boutique?q=zellige");
+    await page.waitForFunction(() => document.querySelectorAll(".grid-products .card").length > 3, null, { timeout: 10000 }).catch(() => {});
     ok("Entrée ouvre la liste", (await cards(page)) > 3, `${await cards(page)} produits`);
     await go(page, "boutique");
     await page.locator(".outils").getByRole("button", { name: "Tables" }).click();
@@ -148,6 +149,8 @@ await Promise.all([
     ok("la 3D se charge", true);
     const vue = await page.locator("model-viewer").boundingBox(), champ = () => page.evaluate(() => document.querySelector("model-viewer").getCameraOrbit().radius);
     await page.waitForTimeout(1800); const loin = await champ();
+    const tour = () => page.evaluate(() => document.querySelector("model-viewer").turntableRotation), r1 = await tour();
+    await page.waitForTimeout(700); ok("le produit tourne seul", (await tour()) - r1 > 0.1);
     await page.mouse.move(vue.x + vue.width / 2, vue.y + vue.height / 2); await page.mouse.wheel(0, 300); await page.waitForTimeout(500);
     ok("la molette fait défiler la page, pas la 3D", (await page.evaluate(() => scrollY)) > 100 && Math.abs((await champ()) - loin) < 0.01);
     await page.evaluate(() => scrollTo(0, 0));
@@ -167,6 +170,29 @@ await Promise.all([
     await page.waitForTimeout(1200); await page.screenshot({ path: path.join(OUT, "visite-vr.png") });
     await page.click("[data-vr-close]");
     ok("la visite VR s'ouvre et se ferme", (await page.$(".vr-layer")) === null);
+  }),
+
+  run("ouverture", PHONE, async ({ page, ok, ctx }) => {
+    // comme un vrai visiteur : un navigateur automatisé passe l'animation, on retire ce drapeau
+    await ctx.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+    const json = await (await fetch(B + "assets/ouverture.json")).text();
+    ok("animation sans le filigrane jitter.video", !/jitter/i.test(json) && !JSON.parse(json).layers.some((l) => l.w === 130 && l.h === 36), `${Math.round(json.length / 1024)} Ko`);
+    const t0 = Date.now(); await page.goto(B, { waitUntil: "commit" });
+    await page.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    ok("elle joue à l'ouverture", true, `après ${Date.now() - t0} ms`);
+    await page.locator("#ouverture").waitFor({ state: "detached", timeout: 9000 });
+    ok("puis s'efface seule et la page défile", !(await page.evaluate(() => document.documentElement.classList.contains("avec-ouverture"))), `${((Date.now() - t0) / 1000).toFixed(1)} s en tout`);
+    await page.reload({ waitUntil: "load" });
+    ok("une seule fois par visite", (await page.locator("#ouverture").count()) === 0);
+    const p2 = await ctx.newPage(); await p2.goto(B + "produit/porte-battante", { waitUntil: "load", referer: B });
+    ok("pas dans un onglet ouvert depuis le site", (await p2.locator("#ouverture").count()) === 0);
+    const p3 = await ctx.newPage(); await p3.goto(B, { waitUntil: "commit" }); await p3.locator("#ouverture svg").waitFor({ timeout: 8000 });
+    await p3.locator("#ouverture").tap(); await p3.locator("#ouverture").waitFor({ state: "detached", timeout: 2000 });
+    ok("un appui la passe", true);
+    const p4 = await ctx.newPage(); await p4.emulateMedia({ reducedMotion: "reduce" }); await go(p4, "produit/porte-battante");
+    ok("rien avec « Réduire les animations »", (await p4.locator("#ouverture").count()) === 0);
+    await p4.locator(".vues button", { hasText: "3D" }).click(); await p4.locator("model-viewer").waitFor({ state: "attached", timeout: 30000 });
+    ok("ni rotation automatique de la 3D", !(await p4.locator("model-viewer").evaluate((m) => m.hasAttribute("auto-rotate"))));
   }),
 
   run("image", DESK, async ({ page, ok }) => {

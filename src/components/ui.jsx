@@ -6,13 +6,14 @@ export function Icon({ name, className = "icon", style }) {
   return <svg className={className} style={style} aria-hidden="true" focusable="false"><use href={`#i-${name}`} /></svg>;
 }
 
-/** Logo Zarkesh pour l'en-tête : le symbole, puis le nom ; les deux prennent la couleur du texte */
+/** Logo Zarkesh pour l'en-tête, comme le logo fourni : le symbole, le nom dessous (rien à droite) ; il prend la couleur du texte */
+const NOM_Y = 732.9; // haut du nom, mesuré depuis le haut du symbole (même dessin que public/assets/logo/logo.svg)
 export function Logo() {
   return (
-    <>
-      <svg className="logo-symbole" viewBox={`0 0 ${SYMBOLE.w} ${SYMBOLE.h}`} aria-hidden="true" focusable="false"><path d={SYMBOLE.d} /></svg>
-      <svg className="logo-nom" viewBox={`0 0 ${NAME.w} ${NAME.h}`} aria-hidden="true" focusable="false"><path d={NAME.d} /></svg>
-    </>
+    <svg viewBox={`0 0 ${NAME.w / 10} ${NOM_Y + NAME.h / 10}`} aria-hidden="true" focusable="false">
+      <path transform="translate(.7 0)" d={SYMBOLE.d} />
+      <path transform={`translate(0 ${NOM_Y}) scale(.1)`} d={NAME.d} />
+    </svg>
   );
 }
 

@@ -93,7 +93,7 @@ function Product({ p }) {
     return pending.current;
   }, [p, base, modelSrc, orbit, m, perso, persoCanvas]);
   useEffect(() => { if (viewer.current) update3d(); }, [update3d]);
-  useEffect(() => { if (view === "3d") ensureViewer().then(() => update3d()).then(() => viewer.current.montrer()).catch(() => toast("La 3D n'a pas pu être chargée. Vérifiez votre connexion.")); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view === "3d") ensureViewer().then(() => update3d()).catch(() => toast("La 3D n'a pas pu être chargée. Vérifiez votre connexion.")); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // sur téléphone, la 3D se prépare en arrière-plan : « Chez moi » s'ouvre au premier appui
   useEffect(() => {
     if (!matchMedia("(pointer: coarse)").matches) return;

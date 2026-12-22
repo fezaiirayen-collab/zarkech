@@ -36,6 +36,8 @@ export async function createViewer(container, alt) {
     "camera-controls": "", "touch-action": "pan-y", "shadow-intensity": "1", "shadow-softness": "0.9",
     "interaction-prompt": "none", ar: "", "ar-scale": "fixed", loading: "eager", alt,
     "min-camera-orbit": "auto 0deg auto", "max-camera-orbit": "auto 95deg auto", "min-field-of-view": "24deg",
+    // le produit tourne lentement sur lui-même, s'arrête quand on le touche et repart 1,5 s après (comme ikea-vr)
+    ...(matchMedia("(prefers-reduced-motion: reduce)").matches ? {} : { "auto-rotate": "", "auto-rotate-delay": "1500", "rotation-per-second": "18deg" }),
   };
   for (const [k, v] of Object.entries(attrs)) mv.setAttribute(k, v);
   mv.innerHTML = '<button slot="ar-button" hidden></button>';
@@ -45,7 +47,7 @@ export async function createViewer(container, alt) {
   container.append(aide, outils);
   // la molette fait défiler la page ; seuls les boutons, le pincement et Ctrl + molette zooment
   mv.addEventListener("wheel", (e) => { if (!e.ctrlKey) e.stopPropagation(); }, { capture: true, passive: true });
-  let touche = false, depart = "", tailleVue = null, montre = false;
+  let touche = false, depart = "", tailleVue = null;
   const bouge = () => { touche = true; aide.classList.add("off"); };
   mv.addEventListener("camera-change", (e) => { if (e.detail.source === "user-interaction") bouge(); });
   const recentrer = () => { touche = false; mv.cameraOrbit = depart; mv.cameraTarget = "auto auto auto"; mv.fieldOfView = "auto"; };
@@ -86,17 +88,6 @@ export async function createViewer(container, alt) {
       if (garde) return;
       const r = mv.getCameraOrbit().radius; // zoom limité : même de près, on reconnaît le produit
       mv.minCameraOrbit = `auto 0deg ${(r * 0.65).toFixed(3)}m`; mv.maxCameraOrbit = `auto 95deg ${(r * 1.25).toFixed(3)}m`;
-    },
-    /** À la première ouverture, l'objet se met en place en tournant : on comprend qu'il bouge */
-    montrer() {
-      if (montre || touche || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      montre = true;
-      const [t, ...r] = depart.split(" ");
-      mv.cameraOrbit = [`${parseFloat(t) - 70}deg`, ...r].join(" ");
-      mv.jumpCameraToGoal();
-      mv.interpolationDecay = 260;
-      requestAnimationFrame(() => requestAnimationFrame(() => { mv.cameraOrbit = depart; }));
-      setTimeout(() => { mv.interpolationDecay = 50; }, 1600);
     },
     /** Applique une image (déjà recadrée) sur le verre imprimé du modèle */
     async applyImage(canvas) {

@@ -37,6 +37,7 @@ Cartes et photos : 20px (24px sur ordinateur). Petites images et champs : 14px. 
 | Petit texte | 13,5px |
 
 ## Textes
+- Slogan de l'accueil : « L’art du verre imprimé », inspiré d'« art glass » (choix du client, 22 décembre 2026). Il passe à la ligne après « verre », avec l'apostrophe typographique ’ à cette taille.
 - Vouvoiement, phrases courtes, verbe d'action sur les boutons. Une introduction de page tient en deux lignes sur un téléphone.
 - **Produit** : ce qui se vend. **Pièce** : une pièce de la maison (ou d'un jeu d'échecs). Ne pas employer l'un pour l'autre.
 - Les espaces insécables (devant « ? », « : », « ; », « ! », dans les guillemets, entre un nombre et « cm ») sont posées toutes seules : à la construction pour les textes du code (`vite.config.js`), à l'affichage pour ceux de l'administration (`src/lib/typo.js`).
@@ -55,7 +56,7 @@ Largeur 1320px, marges 20 / 28 / 48px, écart entre cartes 12 / 16 / 24px, secti
 - **Pastilles** : une rangée qui défile ; la choisie est noire. Le bouton rond au bout ouvre les filtres et le tri.
 - **Fiche** : grande photo, ligne d'icônes, choix, un bouton. Seule la description est ouverte, le reste se déplie.
 - **Façons de voir** (Photos, 3D, Chez moi, VR) : quatre icônes au trait de 28px, épaisseur 1,2, nom dessous. Une seule ligne, centrée, toujours juste sous la grande photo et visible sans défiler. Ni fond, ni cadre. La vue choisie passe en encre avec un trait court dessous.
-- **Vue 3D** : même cadre que la photo. La molette fait défiler la page ; on zoome avec les boutons ou en pinçant, jusqu'à un point où le produit reste reconnaissable. L'angle choisi est gardé quand on change de motif.
+- **Vue 3D** : même cadre que la photo. La molette fait défiler la page ; on zoome avec les boutons ou en pinçant, jusqu'à un point où le produit reste reconnaissable. L'angle choisi est gardé quand on change de motif. Le produit tourne seul tant qu'on ne le touche pas.
 - **Photos en grand** : toute photo de produit s'ouvre en plein écran sur fond blanc ; la toucher l'agrandit deux fois, à l'endroit touché.
 - **Pièce** : photo, repères ronds sur les produits, choix du motif, liste « Dans cette pièce ».
 - **Échantillon** : carré arrondi de 40 à 44px, contour encre quand il est choisi.
@@ -66,9 +67,9 @@ Fichiers dans `public/assets/logo/`, redessinés en vectoriel d'après le fichie
 
 | Fichier | Usage |
 |---|---|
-| `logo.svg`, `logo-clair.svg` | logo officiel, symbole au-dessus du nom ; noir ou blanc |
+| `logo.svg`, `logo-clair.svg` | logo officiel, symbole au-dessus du nom ; noir ou blanc : en-tête du site (46 px de haut sur téléphone, 62 px sur ordinateur, pour que le nom se lise), administration, image de partage |
 | `symbole.svg`, `symbole-clair.svg` | symbole seul : icônes de l'application |
-| `logo-horizontal.svg`, `logo-horizontal-clair.svg` | symbole à gauche du nom, quand la hauteur manque : en-tête du site, signature d'e-mail, devis |
+| `logo-horizontal.svg`, `logo-horizontal-clair.svg` | symbole à gauche du nom, quand la hauteur manque : signature d'e-mail, devis. Pas sur le site : le client veut le nom sous le symbole, rien à droite (22 décembre 2026) |
 | `nom.svg`, `nom-clair.svg` | nom seul |
 
 Le logo est noir sur fond clair, blanc sur fond sombre : aucune autre couleur. Laisser autour un espace au moins égal à deux barres. Ne pas l'incliner, ne pas l'étirer, ne pas changer l'écart entre les barres. Les icônes de l'application le placent sur fond blanc.
@@ -83,10 +84,11 @@ Style : murs à la chaux, sols en terre cuite, calcaire ou bois, olivier en pot,
 De vraies photos peuvent les remplacer à tout moment depuis l'administration : même cadrage, même lumière du jour, mêmes matières.
 
 ## Mouvement
+- **Ouverture** : à la première ouverture de chaque visite, l'animation du client (faite avec Jitter) : le symbole apparaît seul, sans le petit nom dessous, glisse à gauche, puis « ZARKESH » s'écrit en grand lettre par lettre ; 2,6 s, puis un fondu. Un appui la passe. Jamais dans un onglet ouvert depuis le site, pour un robot ni avec « Réduire les animations ». Fichier : `public/assets/ouverture.json`.
 - **Réimpression** : une barre verticale blanche, comme celles du logo, traverse la photo en 1,05 s et le nouveau motif apparaît derrière elle. C'est la seule animation marquante du site. Sur l'accueil, une seule démonstration, puis plus rien ne bouge.
-- Vue 3D : à la première ouverture, l'objet se met en place en tournant.
+- **Vue 3D** : le produit tourne lentement sur lui-même (18° par seconde, comme ikea-vr), s'arrête dès qu'on le touche et repart 1,5 s après.
 - Feuilles et menus : 0,2 à 0,4 s.
-- « Réduire les animations » : le motif change d'un coup, rien ne bouge seul.
+- « Réduire les animations » : pas d'ouverture animée, pas de rotation automatique, le motif change d'un coup.
 
 ## À éviter
 - Texte posé sur une photo, panneaux de couleur, capitales, cadres et lignes inutiles.

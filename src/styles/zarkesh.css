@@ -122,10 +122,10 @@ button.swatch:hover { outline-color: var(--bord); }
 .swatch-perso .icon { width: 20px; height: 20px; }
 
 /* ---------- Logo ---------- */
-.logo { display: inline-flex; align-items: center; gap: 10px; color: #000; text-decoration: none; flex: none; }
-.logo svg { width: auto; fill: currentColor; }
-.logo-symbole { height: 32px; } .logo-nom { height: 12.5px; }
-@media (min-width: 960px) { .logo { gap: 13px; } .logo-symbole { height: 38px; } .logo-nom { height: 15px; } }
+/* le logo fourni, symbole au-dessus du nom : assez grand pour que le nom se lise */
+.logo { display: inline-flex; align-items: center; color: #000; text-decoration: none; flex: none; }
+.logo svg { display: block; height: 46px; width: auto; fill: currentColor; }
+@media (min-width: 960px) { .logo svg { height: 62px; } }
 
 /* ---------- En-tête ---------- */
 .top { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, .94); backdrop-filter: blur(14px); padding-top: var(--encoche); }
@@ -674,6 +674,13 @@ dialog.modal::backdrop { background: rgba(22, 25, 28, .36); }
 .toast.haut { bottom: calc(var(--onglets) + var(--bas) + 92px); }
 .apercu { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px var(--pad); background: #e3eff1; font-size: 14px; }
 .apercu button { min-height: 34px; padding: 0 16px; border: 0; border-radius: var(--rond); background: var(--encre); color: var(--blanc); font-size: 13px; font-weight: 600; }
+
+/* ---------- Animation d'ouverture ---------- */
+#ouverture { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: #fff; transition: opacity .45s var(--ease); }
+#ouverture.part { opacity: 0; pointer-events: none; }
+/* sur un téléphone en hauteur, l'animation (16:9) est agrandie : le logo et le nom remplissent la largeur */
+#ouverture-anim { position: absolute; left: 50%; top: 50%; width: max(100vw, min(190vw, 160vh)); aspect-ratio: 16 / 9; translate: -50% -50%; }
+html.avec-ouverture { overflow: hidden; scrollbar-gutter: stable; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }

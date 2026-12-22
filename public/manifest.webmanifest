@@ -20,23 +20,23 @@
   ],
   "icons": [
     {
-      "src": "assets/icons/icon-192.png",
+      "src": "assets/icons/zarkesh-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "assets/icons/icon-512.png",
+      "src": "assets/icons/zarkesh-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "assets/icons/maskable-512.png",
+      "src": "assets/icons/zarkesh-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "assets/icons/favicon.svg",
+      "src": "assets/icons/zarkesh.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }
@@ -47,7 +47,7 @@
       "url": "./boutique",
       "icons": [
         {
-          "src": "assets/icons/icon-192.png",
+          "src": "assets/icons/zarkesh-192.png",
           "sizes": "192x192"
         }
       ]
@@ -57,7 +57,7 @@
       "url": "./pieces",
       "icons": [
         {
-          "src": "assets/icons/icon-192.png",
+          "src": "assets/icons/zarkesh-192.png",
           "sizes": "192x192"
         }
       ]
@@ -67,7 +67,7 @@
       "url": "./panier",
       "icons": [
         {
-          "src": "assets/icons/icon-192.png",
+          "src": "assets/icons/zarkesh-192.png",
           "sizes": "192x192"
         }
       ]
@@ -77,7 +77,7 @@
       "url": "./showroom",
       "icons": [
         {
-          "src": "assets/icons/icon-192.png",
+          "src": "assets/icons/zarkesh-192.png",
           "sizes": "192x192"
         }
       ]

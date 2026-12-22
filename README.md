@@ -82,6 +82,7 @@ npm run photos                                                # toute la série,
 npm run photos -- --only=scenes,studio --product=triptyque    # un produit
 npm run photos -- --only=scenes,studio --motif=zellige        # un motif, sur tous les produits
 npm run identite                                              # icônes et image de partage, d'après le logo
+node tools/ouverture.mjs ~/Downloads/Scene.json               # animation d'ouverture exportée de Jitter : retire le filigrane, allège le logo
 ```
 
 Il faut une carte graphique récente et une connexion. Un produit ajouté dans l'administration fonctionne aussitôt (la 3D est fabriquée dans le navigateur) ; pour une mise en situation, ajoutez son plateau dans `tools/photo/studio.js`, ou une vraie photo dans l'administration.

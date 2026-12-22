@@ -33,7 +33,7 @@ function ALaUne() {
   return (
     <section className="container une" aria-labelledby="une-t">
       <div className="une-texte">
-        <h1 id="une-t">Le verre, imprimé en couleurs</h1>
+        <h1 id="une-t">L’art du&nbsp;verre imprimé</h1>
         <p className="une-intro">Tables, douches, portes et tableaux. Choisissez un motif, il s'imprime sur la photo.</p>
         <Link className="btn btn-primary" to="/boutique"><span className="long">Voir les produits</span><span className="court">Produits</span></Link>
       </div>

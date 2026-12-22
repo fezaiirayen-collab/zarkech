@@ -12,8 +12,7 @@ body.admin { font-size: 15px; }
 .icon-btn { border-radius: 50%; }
 .toast a { color: #b9dfe6; }
 .input:focus, .select:focus, .textarea:focus { outline-color: #0c5f70; }
-.admin-top .brand img { display: block; height: 32px; width: auto; }
-.admin-top .brand img + img { height: 13.5px; }
+.admin-top .brand img { display: block; height: 48px; width: auto; }
 body.admin { padding-bottom: 0; background: var(--white); }
 .admin-shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
 .admin-top { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .94); backdrop-filter: blur(14px); color: var(--ink); }

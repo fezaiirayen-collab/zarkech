@@ -27,13 +27,13 @@ if (only.includes("icones")) {
   const mark = svg("symbole.svg");
   // k : part de l'icône occupée par le symbole ; fond blanc comme le logo fourni
   const tile = (s, k, bg = "#fff", r = 0) => `<div style="width:${s}px;height:${s}px;background:${bg};border-radius:${r}px;display:grid;place-items:center"><img src="${mark}" style="height:${s * k}px"></div>`;
-  await shot(512, 512, tile(512, 0.6), "icons/icon-512.png");
-  await shot(192, 192, tile(192, 0.6), "icons/icon-192.png");
-  await shot(512, 512, tile(512, 0.48), "icons/maskable-512.png");
-  await shot(180, 180, tile(180, 0.6), "icons/apple-touch-icon.png");
-  await shot(32, 32, tile(32, 0.94, "#fff"), "icons/favicon-32.png");
+  await shot(512, 512, tile(512, 0.6), "icons/zarkesh-512.png");
+  await shot(192, 192, tile(192, 0.6), "icons/zarkesh-192.png");
+  await shot(512, 512, tile(512, 0.48), "icons/zarkesh-maskable.png");
+  await shot(180, 180, tile(180, 0.6), "icons/zarkesh-apple.png");
+  await shot(32, 32, tile(32, 0.94, "#fff"), "icons/zarkesh-32.png");
   // onglet du navigateur : noir sur clair, blanc sur sombre
-  fs.writeFileSync(path.join(A, "icons/favicon.svg"), fs.readFileSync(path.join(A, "logo/symbole.svg"), "utf8").replace(/(<svg[^>]*>)/, "$1<style>@media (prefers-color-scheme: dark) { path { fill: #fff } }</style>"));
+  fs.writeFileSync(path.join(A, "icons/zarkesh.svg"), fs.readFileSync(path.join(A, "logo/symbole.svg"), "utf8").replace(/(<svg[^>]*>)/, "$1<style>@media (prefers-color-scheme: dark) { path { fill: #fff } }</style>"));
 }
 if (only.includes("partage")) {
   // image affichée quand un lien du site est partagé (WhatsApp, Facebook…)

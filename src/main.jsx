@@ -6,6 +6,10 @@ import { loadData, url } from "./lib/data.js";
 import { injectSprite } from "./lib/ui.js";
 import "./styles/zarkesh.css";
 
+// animation d'ouverture (préparée dans index.html) : elle joue pendant que les données se chargent
+const ouverture = document.getElementById("ouverture");
+if (ouverture) import("./lib/ouverture.js").then((m) => m.jouer(ouverture)).catch(() => { ouverture.remove(); document.documentElement.classList.remove("avec-ouverture"); });
+
 injectSprite(); // icônes partagées (aussi utilisées par les modules 3D, VR et réalité augmentée)
 await loadData();
 

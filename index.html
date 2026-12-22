@@ -6,9 +6,9 @@
   <title>Zarkesh · Tables, douches, portes et tableaux en verre imprimé</title>
   <meta name="theme-color" content="#ffffff" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <link rel="icon" href="/assets/icons/zarkesh.svg" type="image/svg+xml" />
+  <link rel="icon" href="/assets/icons/zarkesh-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/assets/icons/zarkesh-apple.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Zarkesh" />
@@ -17,6 +17,23 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" />
 </head>
 <body>
+  <!-- animation d'ouverture : une fois par visite (?intro=1 la force, pour l'essayer) -->
+  <div id="ouverture" aria-hidden="true"><div id="ouverture-anim"></div></div>
+  <script>
+    (function () {
+      var o = document.getElementById("ouverture"), html = document.documentElement, force = /[?&]intro=1\b/.test(location.search), deja = false;
+      var appli = new URL("./", document.querySelector('link[rel="manifest"]').href).href; // adresse de l'application
+      try { deja = sessionStorage.getItem("zk-ouverture") === "1"; sessionStorage.setItem("zk-ouverture", "1"); } catch (e) {}
+      // pas d'animation : déjà vue pendant la visite, onglet ouvert depuis une page du site, robot, « Réduire les animations »
+      var non = !force && (deja || document.referrer.indexOf(appli) === 0 || navigator.webdriver || /bot|crawl|spider|lighthouse|headless|preview/i.test(navigator.userAgent) || matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if (non) { o.remove(); return; }
+      html.classList.add("avec-ouverture");
+      // l'animation se télécharge tout de suite, en même temps que l'application
+      window.zkOuverture = fetch(appli + "assets/ouverture.json").then(function (r) { return r.json(); });
+      setTimeout(function () { o.remove(); html.classList.remove("avec-ouverture"); }, 7000); // filet : la page s'affiche quoi qu'il arrive
+    })();
+  </script>
+  <noscript><style>#ouverture { display: none; }</style></noscript>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

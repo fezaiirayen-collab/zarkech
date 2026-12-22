@@ -56,7 +56,7 @@ export function metaFor(pathname, { catalogue, settings }) {
   return {
     title: path === "/" ? page[0] : wrap(page[0]), description: page[1], noindex: !!page[2], image: share,
     jsonld: path === "/" ? [
-      { "@type": "Organization", name: shop, url: "/", logo: "assets/icons/icon-512.png", ...(c.phone || c.whatsapp ? { telephone: c.phone || c.whatsapp } : {}), ...(c.email ? { email: c.email } : {}), ...(settings.shop?.address ? { address: { "@type": "PostalAddress", streetAddress: settings.shop.address, addressLocality: settings.shop.city || undefined, addressCountry: "TN" } } : {}), sameAs: [c.instagram, c.facebook].filter(Boolean) },
+      { "@type": "Organization", name: shop, url: "/", logo: "assets/icons/zarkesh-512.png", ...(c.phone || c.whatsapp ? { telephone: c.phone || c.whatsapp } : {}), ...(c.email ? { email: c.email } : {}), ...(settings.shop?.address ? { address: { "@type": "PostalAddress", streetAddress: settings.shop.address, addressLocality: settings.shop.city || undefined, addressCountry: "TN" } } : {}), sameAs: [c.instagram, c.facebook].filter(Boolean) },
       { "@type": "WebSite", name: shop, url: "/", inLanguage: "fr", potentialAction: { "@type": "SearchAction", target: "/boutique?q={recherche}", "query-input": "required name=recherche" } },
     ] : undefined,
   };
