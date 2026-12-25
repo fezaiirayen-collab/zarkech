@@ -4,7 +4,7 @@ const KEYS = { cart: "zk-cart", fav: "zk-fav", orders: "zk-orders" };
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou bloqué */ } };
-const emit = (name) => window.dispatchEvent(new CustomEvent(name));
+const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
 
 window.addEventListener("storage", (e) => {
   if (e.key === KEYS.cart) emit("zk:cart");
@@ -51,6 +51,12 @@ export function toggleFavorite(id) {
   write(KEYS.fav, [...f]);
   emit("zk:fav");
   return f.has(id);
+}
+
+/** Favoris du compte client, à la connexion (et liste vide à la déconnexion) */
+export function remplacerFavoris(ids) {
+  write(KEYS.fav, ids);
+  emit("zk:fav", { depuisCompte: true });
 }
 
 // ---------- Commandes envoyées (sur cet appareil) ----------

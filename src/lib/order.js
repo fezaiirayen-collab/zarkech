@@ -1,6 +1,7 @@
 // Préparation de la commande : récapitulatif lisible, envoyé sur WhatsApp ou par e-mail.
 // Le format est aussi relu par l'administration (« Importer une commande »).
 import { product, motif, imageUnique, verreTeinte, sizeOf, priceOf, formatPrice, settings, currency } from "./data.js";
+import { disponible } from "./firebase-config.js";
 
 export function orderCode() {
   const d = new Date();
@@ -75,6 +76,7 @@ export async function postOrder(payload) {
 export function channels() {
   const s = settings();
   return {
+    site: disponible && s.ordering?.online !== false, // enregistrée dans la base, visible dans l'administration
     whatsapp: !!(s.ordering?.whatsapp && String(s.contact?.whatsapp || "").replace(/[^\d]/g, "")),
     email: !!(s.ordering?.email && s.contact?.email),
     endpoint: !!s.ordering?.endpoint,

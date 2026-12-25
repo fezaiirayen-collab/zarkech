@@ -5,8 +5,25 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { metaFor, routes } from "../src/lib/seo.js";
+import { photo, photosDe, versionPubliee } from "../src/lib/base.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), DIST = path.join(ROOT, "dist");
+const lire = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+if (lire("src/lib/firebase-config.js") !== lire("public/js/firebase-config.js")) throw new Error("src/lib/firebase-config.js et public/js/firebase-config.js doivent être identiques : copiez le premier sur le second.");
+
+// À la mise en ligne (GitHub Actions), les fichiers de secours et les pages pré-écrites reprennent ce que le gérant a publié dans la base.
+if (process.env.GITHUB_ACTIONS || process.argv.includes("--base")) {
+  for (const nom of ["catalogue", "settings"]) {
+    try {
+      const v = await versionPubliee(nom, 15000);
+      if (!v) { console.log(`${nom} : rien de publié dans la base, fichier du projet gardé`); continue; }
+      fs.writeFileSync(path.join(DIST, "data", `${nom}.json`), JSON.stringify(v));
+      if (nom === "catalogue") for (const p of photosDe(v)) { const f = await photo(p); if (f) { fs.mkdirSync(path.dirname(path.join(DIST, p)), { recursive: true }); fs.writeFileSync(path.join(DIST, p), f.octets); } }
+      console.log(`${nom} : version publiée dans la base`);
+    } catch (e) { console.warn(`${nom} : base injoignable (${e.message}), fichier du projet gardé`); }
+  }
+}
+
 const json = (f) => JSON.parse(fs.readFileSync(path.join(DIST, "data", f), "utf8"));
 const catalogue = json("catalogue.json"), settings = json("settings.json");
 const shell = fs.readFileSync(path.join(DIST, "index.html"), "utf8");

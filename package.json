@@ -13,9 +13,13 @@
     "setup": "npm install && npx playwright install chromium",
     "photos": "node tools/photos.mjs",
     "identite": "node tools/identite.mjs",
-    "start": "node tools/serve.mjs"
+    "start": "node tools/serve.mjs",
+    "emulateurs": "npx -y firebase-tools@latest emulators:start",
+    "regles": "npx -y firebase-tools@latest emulators:exec --only firestore \"node tools/regles.mjs\"",
+    "parcours": "node tools/avec-emulateurs.mjs tools/parcours.mjs"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "playwright": "^1.62.1",
     "vite": "^8.4.4"
@@ -24,6 +28,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "lottie-web": "^5.12.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

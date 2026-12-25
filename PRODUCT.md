@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Application React (Vite, React Router), publiée en fichiers statiques sur GitHub Pages : une page HTML pré-écrite par adresse. 3D et réalité augmentée : model-viewer. VR, showroom et plaque de l'accueil : three.js. Application mobile installable (manifeste et service worker). Pas de base de données pour l'instant (demande explicite du client) : les données vivent dans `public/data/*.json`, modifiées depuis l'administration puis exportées.
+Application React (Vite, React Router), publiée en fichiers statiques sur GitHub Pages : une page HTML pré-écrite par adresse. 3D et réalité augmentée : model-viewer. VR, showroom et plaque de l'accueil : three.js. Application mobile installable (manifeste et service worker). Base de données Firebase (Authentication et Firestore), demandée par le client le 25 décembre 2026 : voir BASE-DE-DONNEES.md. Les fichiers `public/data/*.json` servent de secours.
 
 ## Users
 
@@ -28,7 +28,7 @@ Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (m
 
 ## Operating Context
 
-- Commande sans paiement en ligne : le panier envoie un récapitulatif sur WhatsApp, ou par e-mail en second choix (inféré — à confirmer).
+- Commande sans paiement en ligne : elle est enregistrée dans la base et suivie dans l'administration ; WhatsApp et l'e-mail restent proposés s'ils sont renseignés.
 - Retrait à l'atelier gratuit et livraison à domicile (repris de la maquette du client « Zarkesh »).
 - Monnaie : dinar tunisien (DT), comme dans la maquette du client.
 - Réalité augmentée : sur Android, Scene Viewer (appli Google) fonctionne sur le téléphone du client, alors que WebXR se ferme aussitôt. Les fichiers 3D doivent donc exister en ligne pour chaque taille et chaque motif.
@@ -37,7 +37,7 @@ Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (m
 
 - Catégories : tables en verre, séparations de douche, portes en verre, tableaux muraux en verre, échiquiers en verre.
 - Fiche produit : images 2D, vue 3D à 360°, « Voir chez moi » (réalité augmentée), visite VR.
-- Page d'administration : produits, prix, motifs, catégories, coordonnées, services, suivi des commandes. Sans base de données : les modifications sont exportées en fichiers puis publiées. Pas de vraie connexion sécurisée tant qu'il n'y a pas de serveur.
+- Page d'administration : produits, prix, motifs, catégories, coordonnées, services, suivi des commandes. Connexion du gérant obligatoire ; publication directe dans la base de données.
 - Prix : saisis dans l'administration. Vides au départ → « Prix sur demande ». Aucun prix inventé.
 - Services affichés seulement s'ils sont activés dans l'administration : dimensions sur mesure (activé, sur devis), impression de l'image du client (retirée du site par le client le 22 décembre 2026), pose à domicile (désactivé tant que non confirmé), livraison (activé), retrait atelier (activé).
 - Coordonnées (WhatsApp, téléphone, e-mail, adresse, horaires) : non fournies — à saisir dans l'administration.

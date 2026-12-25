@@ -1,14 +1,16 @@
-// Administration Zarkesh — sans base de données.
+// Administration Zarkesh, reliée à la base de données Firebase (voir base.js et BASE-DE-DONNEES.md).
 // Les modifications forment un brouillon gardé dans ce navigateur (localStorage + IndexedDB pour les images).
-// « Aperçu » montre le site avec le brouillon ; « Publier » télécharge les fichiers à mettre en ligne.
+// « Aperçu » montre le site avec le brouillon ; « Publier » l'envoie dans la base : le site change aussitôt.
+// Commandes et clients se lisent et s'enregistrent directement dans la base.
 import { injectSprite, icon, esc, $, $$, toast } from "../ui.js";
 import { url, DRAFT_KEYS } from "../data.js";
 import { makeZip, download } from "./zip.js";
+import * as base from "./base.js";
 
 injectSprite();
 
 // ---------- Stockage ----------
-const ORDERS_KEY = "zk-admin-orders";
+const ORDERS_KEY = "zk-admin-orders"; // commandes gardées ici avant la base de données : proposées à l'envoi
 const idb = () => new Promise((res, rej) => {
   const r = indexedDB.open("zarkech-admin", 1);
   r.onupgradeneeded = () => r.result.createObjectStore("files");
@@ -39,17 +41,19 @@ async function allFiles() {
 const getJSON = async (p) => { const r = await fetch(url(p), { cache: "no-cache" }); if (!r.ok) throw new Error(p); return r.json(); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-const S = { pub: null, cat: null, set: null, assets: { products: {} }, files: new Map(), fileUrls: new Map(), orders: [] };
+const S = { pub: null, base: null, cat: null, set: null, assets: { products: {} }, files: new Map(), fileUrls: new Map(), orders: [] };
 
 async function load() {
-  const [cat, set, assets] = await Promise.all([getJSON("data/catalogue.json"), getJSON("data/settings.json"), getJSON("data/assets.json").catch(() => ({ products: {} }))]);
+  const [fichierCat, fichierSet, assets, publie] = await Promise.all([getJSON("data/catalogue.json"), getJSON("data/settings.json"), getJSON("data/assets.json").catch(() => ({ products: {} })), base.lirePublication()]);
+  const { cat, set } = publie || { cat: fichierCat, set: fichierSet };
+  S.base = publie; // null : rien n'a encore été publié dans la base
   S.pub = { cat, set };
   S.assets = assets;
   try { S.cat = JSON.parse(localStorage.getItem(DRAFT_KEYS.catalogue)) || clone(cat); } catch { S.cat = clone(cat); }
   try { S.set = JSON.parse(localStorage.getItem(DRAFT_KEYS.settings)) || clone(set); } catch { S.set = clone(set); }
-  try { S.orders = JSON.parse(localStorage.getItem(ORDERS_KEY)) || []; } catch { S.orders = []; }
   S.files = await allFiles().catch(() => new Map());
   for (const [k, b] of S.files) S.fileUrls.set(k, URL.createObjectURL(b));
+  await Promise.all(base.photosDe(S.cat).filter((p) => !S.files.has(p)).map(async (p) => { const b = await base.lirePhoto(p).catch(() => null); if (b) S.fileUrls.set(p, URL.createObjectURL(b)); }));
 }
 
 let saveTimer;
@@ -63,14 +67,20 @@ function save() {
     status();
   }, 250);
 }
-const dirty = () => JSON.stringify(S.cat) !== JSON.stringify(S.pub.cat) || JSON.stringify(S.set) !== JSON.stringify(S.pub.set) || S.files.size > 0;
+const anciennesCommandes = () => { try { return JSON.parse(localStorage.getItem(ORDERS_KEY)) || []; } catch { return []; } };
+// comparaison sans tenir compte de l'ordre des champs : la base les rend dans un autre ordre
+const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+const dirty = () => !S.base || stable(S.cat) !== stable(S.pub.cat) || stable(S.set) !== stable(S.pub.set) || S.files.size > 0;
 function status() {
   const d = dirty();
   $("[data-status]").innerHTML = `<span class="dot ${d ? "dirty" : ""}"></span>${d ? "Modifications non publiées" : "Identique au site en ligne"}`;
   $("[data-preview]").href = d ? url("index.html?apercu=1") : url("index.html?quitter-apercu=1");
   $("[data-preview]").textContent = d ? "Aperçu du site" : "Voir le site";
 }
-const saveOrders = () => localStorage.setItem(ORDERS_KEY, JSON.stringify(S.orders));
+/** Lance une écriture dans la base et dit si elle a échoué */
+async function ecrire(action, reussi) {
+  try { await action(); if (reussi) toast(reussi); return true; } catch (e) { toast(base.erreur(e)); return false; }
+}
 
 // ---------- Outils ----------
 const TYPES = {
@@ -143,7 +153,12 @@ async function compress(file, max = 1600) {
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+  // une photo tient dans un document Firestore (900 Ko au plus) : la qualité baisse d'un cran si besoin
+  for (const q of [0.88, 0.8, 0.7, 0.55, 0.4]) {
+    const b = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+    if (b.size <= 880000) return b;
+  }
+  return compress(file, Math.round(max * 0.7));
 }
 function pick(accept = "image/*", multiple = false) {
   return new Promise((resolve) => {
@@ -202,6 +217,7 @@ const NAV = [
   ["categories", "list", "Catégories"],
   ["motifs", "palette", "Motifs"],
   ["commandes", "bag", "Commandes"],
+  ["clients", "user", "Clients"],
   ["parametres", "settings", "Paramètres"],
   ["publier", "upload", "Publier"],
 ];
@@ -215,13 +231,12 @@ function route() {
   const main = $("[data-main]");
   const section = { produit: "produits", "nouveau-produit": "produits", commande: "commandes" }[page] || page || "tableau";
   nav(NAV.some(([id]) => id === section) ? section : "tableau");
-  const views = { tableau: viewDashboard, produits: viewProducts, produit: () => viewProduct(arg), "nouveau-produit": newProduct, categories: viewCategories, motifs: viewMotifs, commandes: viewOrders, commande: () => viewOrder(arg), parametres: viewSettings, publier: viewPublish };
+  $("[data-main]").dataset.page = page;
+  const views = { tableau: viewDashboard, produits: viewProducts, produit: () => viewProduct(arg), "nouveau-produit": newProduct, categories: viewCategories, motifs: viewMotifs, commandes: viewOrders, commande: () => viewOrder(arg), clients: viewClients, parametres: viewSettings, publier: viewPublish };
   (views[page] || viewDashboard)(main);
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", route);
-
 // ---------- Tableau de bord ----------
 function viewDashboard(main) {
   const c = S.set.contact || {};
@@ -230,14 +245,16 @@ function viewDashboard(main) {
   const todo = S.cat.products.filter((p) => { const m = missing(p); return m.models.length || m.images.length; });
   const open = S.orders.filter((o) => !["livree", "annulee"].includes(o.status));
   const alerts = [];
-  if (!c.whatsapp && !c.email) alerts.push(`Ajoutez votre numéro WhatsApp ou votre e-mail : sans eux, les clients ne peuvent pas envoyer de commande. <a href="#parametres">Paramètres</a>`);
+  if (!S.base) alerts.push(`La base de données est vide. Une première publication y copie tout le catalogue : ensuite, vos changements apparaissent sur le site dès que vous publiez. <a href="#publier">Publier</a>`);
+  if (anciennesCommandes().length) alerts.push(`${anciennesCommandes().length} commande(s) gardée(s) dans ce navigateur ne sont pas dans la base. <a href="#commandes">Les envoyer</a>`);
+  if (!c.whatsapp && !c.email) alerts.push(`Ajoutez votre numéro WhatsApp ou votre e-mail : sans eux, les clients n'ont aucun moyen de vous joindre. <a href="#parametres">Paramètres</a>`);
   if (noPrice.length) alerts.push(`${noPrice.length} produit${noPrice.length > 1 ? "s" : ""} sans prix : le site affiche « Prix sur demande ». <a href="#produits">Ajouter les prix</a>`);
   if (!S.set.shop?.address && !S.set.shop?.city) alerts.push(`L'adresse de l'atelier n'est pas renseignée (utile pour le retrait). <a href="#parametres">Paramètres</a>`);
   if (!S.set.legal?.terms) alerts.push(`Les conditions de vente sont vides (paiement, délais, retours) : la page n'apparaît pas sur le site. <a href="#parametres">Paramètres</a>`);
   if (todo.length) alerts.push(`${todo.length} produit${todo.length > 1 ? "s" : ""} sans fichiers 3D ou images générés pour certaines tailles ou certains motifs. <a href="#publier">Voir quoi faire</a>`);
-  if (dirty()) alerts.push(`Des modifications ne sont pas encore en ligne. <a href="#publier">Publier</a>`);
+  if (S.base && dirty()) alerts.push(`Des modifications ne sont pas encore en ligne. <a href="#publier">Publier</a>`);
   main.innerHTML = `
-    <div class="admin-head"><div><h1>Tableau de bord</h1><p class="help">Cette page n'a pas encore de base de données : ce que vous modifiez reste dans ce navigateur jusqu'à la publication des fichiers.</p></div></div>
+    <div class="admin-head"><div><h1>Tableau de bord</h1><p class="help">Vos modifications restent dans ce navigateur jusqu'à ce que vous touchiez « Publier ». Les commandes arrivent ici en direct.</p></div></div>
     <div class="kpis">
       <div class="kpi"><strong>${S.cat.products.length - hidden.length}</strong><span>produits en ligne${hidden.length ? ` · ${hidden.length} masqué${hidden.length > 1 ? "s" : ""}` : ""}</span></div>
       <div class="kpi"><strong>${S.cat.motifs.filter((m) => !m.unique).length}</strong><span>motifs</span></div>
@@ -250,7 +267,7 @@ function viewDashboard(main) {
     </div>
     <div class="panel">
       <div class="panel-head"><h2>Dernières commandes</h2><a class="btn btn-secondary btn-sm" href="#commandes">Toutes les commandes</a></div>
-      ${S.orders.length ? orderTable(S.orders.slice(0, 5)) : `<p class="help">Aucune commande enregistrée ici. Quand une commande arrive sur WhatsApp, copiez le message et collez-le dans <a href="#commandes">Commandes</a> pour la suivre.</p>`}
+      ${S.orders.length ? orderTable(S.orders.slice(0, 5)) : `<p class="help">Aucune commande pour l'instant. Celles du site apparaissent ici dès leur envoi.</p>`}
     </div>`;
 }
 
@@ -468,19 +485,33 @@ function viewMotifs(main) {
 const STATUSES = [["nouvelle", "Nouvelle"], ["confirmee", "Confirmée"], ["production", "En impression"], ["prete", "Prête"], ["livree", "Livrée ou retirée"], ["annulee", "Annulée"]];
 const statusLabel = (s) => (STATUSES.find(([k]) => k === s) || [, s])[1];
 
+// « 1 250,5 DT » → 1250.5 ; « à confirmer » → 0
+const nombre = (t) => { const n = Number(String(t ?? "").replace(/[^\d,.]/g, "").replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : 0; };
+const coupe = (t, max) => String(t || "").slice(0, max);
+/** Met une commande collée, ou gardée dans ce navigateur, au format de la base */
+function versCommande(o) {
+  const c = o.customer || {}, notees = o.items.slice(0, 10), total = nombre(o.total);
+  return {
+    code: o.code, date: o.date, status: o.status || "nouvelle", channel: "manuel", reception: coupe(o.reception, 120), total: total || null, text: coupe(o.text, 10000),
+    customer: { name: coupe(c.name, 100), phone: coupe(c.phone, 40), city: coupe(c.city, 100), address: coupe(c.address, 300), email: coupe(c.email, 200), message: coupe(c.message, 2000) },
+    items: notees.map((i) => { const qty = Math.min(99, Math.max(1, Math.round(i.qty) || 1)); return { product: "", name: coupe(i.name, 160), motif: coupe(i.motif, 120), size: coupe(i.size, 100), qty, price: nombre(i.price) / qty, option: i.pose ? "pose" : "" }; }), // le message donne le prix de la ligne, la base celui de la pièce
+  };
+}
+const CANAUX = { site: "Site", whatsapp: "Site et WhatsApp", email: "Site et e-mail", manuel: "Ajoutée à la main" };
+
 function parseOrder(text) {
   const get = (label) => { const m = text.match(new RegExp(`^\\s*${label}\\s*:\\s*(.+)$`, "mi")); return m ? m[1].trim() : ""; };
-  const code = (text.match(/ZK-\d{6}-[A-Z0-9]{4}/) || [])[0] || `ZK-MANUEL-${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  const code = (text.match(/ZK-\d{6}-[A-Z0-9]{4}/) || [])[0] || `ZK-MANUEL-${Date.now().toString(36).toUpperCase().slice(-6)}`;
   const items = [];
   let cur = null;
   for (const line of text.split(/\r?\n/)) {
     const start = line.match(/^\s*(\d+)\)\s+(.+)$/);
-    if (start) { cur = { name: start[2].trim(), motif: "", size: "", qty: 1, price: "", pose: false }; items.push(cur); continue; }
+    if (start) { cur = { name: start[2].trim(), motif: "", size: "", qty: 1, price: 0, pose: false }; items.push(cur); continue; }
     if (!cur) continue;
     const kv = line.match(/^\s+(Motif|Finition|Taille|Quantité|Prix|Pose)\s*:\s*(.+)$/i);
     if (kv) {
       const k = kv[1].toLowerCase(), v = kv[2].trim();
-      if (k === "motif" || k === "finition") cur.motif = v; else if (k === "taille") cur.size = v; else if (k === "prix") cur.price = v;
+      if (k === "motif" || k === "finition") cur.motif = v; else if (k === "taille") cur.size = v; else if (k === "prix") cur.price = nombre(v);
       else if (k === "pose") cur.pose = /oui/i.test(v); else cur.qty = Number(v) || 1;
     } else if (line.trim() === "") cur = null;
   }
@@ -493,20 +524,22 @@ function parseOrder(text) {
 
 function orderTable(list) {
   return `<div class="table-wrap"><table class="data"><thead><tr><th>Commande</th><th>Date</th><th>Client</th><th>Articles</th><th>Total</th><th>Statut</th></tr></thead><tbody>
-    ${list.map((o) => `<tr><td><a href="#commande/${encodeURIComponent(o.code)}"><strong>${esc(o.code)}</strong></a></td><td>${new Date(o.date).toLocaleDateString("fr-FR")}</td><td>${esc(o.customer.name || "—")}<br><span class="hint">${esc(o.customer.phone || "")}${o.customer.city ? ` · ${esc(o.customer.city)}` : ""}</span></td><td>${o.items.reduce((n, i) => n + i.qty, 0)}</td><td>${esc(o.total || "—")}</td><td><span class="tag ${o.status === "annulee" ? "off" : o.status === "livree" ? "on" : ""}">${statusLabel(o.status)}</span></td></tr>`).join("")}
+    ${list.map((o) => `<tr><td><a href="#commande/${encodeURIComponent(o.code)}"><strong>${esc(o.code)}</strong></a></td><td>${new Date(o.date).toLocaleDateString("fr-FR")}</td><td>${esc(o.customer.name || "—")}<br><span class="hint">${esc(o.customer.phone || "")}${o.customer.city ? ` · ${esc(o.customer.city)}` : ""}</span></td><td>${o.items.reduce((n, i) => n + i.qty, 0)}</td><td>${o.total == null ? "à confirmer" : esc(priceFmt(o.total))}</td><td><span class="tag ${o.status === "annulee" ? "off" : o.status === "livree" ? "on" : ""}">${statusLabel(o.status)}</span></td></tr>`).join("")}
   </tbody></table></div>`;
 }
 
 function viewOrders(main) {
+  const locales = anciennesCommandes(), garde = $("[data-paste]")?.value || ""; // la liste se redessine en direct : on garde le texte en cours
   main.innerHTML = `
-    <div class="admin-head"><div><h1>Commandes</h1><p class="help">Sans base de données, les commandes arrivent par WhatsApp ou par e-mail. Collez le message reçu ici pour la suivre : elle reste enregistrée dans ce navigateur. Exportez régulièrement.</p></div>
+    <div class="admin-head"><div><h1>Commandes</h1><p class="help">Les commandes du site arrivent ici dès leur envoi. Celles reçues autrement s'ajoutent en collant le message. Les 300 dernières sont affichées.</p></div>
       <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary" type="button" data-act="export-orders" ${S.orders.length ? "" : "disabled"}>${icon("download")}Exporter (CSV)</button></span></div>
+    ${locales.length ? `<section class="panel"><h2>Commandes gardées dans ce navigateur</h2><p class="help">${locales.length} commande(s) enregistrée(s) avant la base de données.</p><div><button class="btn btn-primary" type="button" data-act="envoyer-locales">${icon("upload")}Les envoyer dans la base</button></div></section>` : ""}
+    <section class="panel"><h2>Suivi</h2>${S.orders.length ? orderTable(S.orders) : '<p class="help">Aucune commande pour l\'instant.</p>'}</section>
     <section class="panel">
-      <h2>Ajouter une commande reçue</h2>
-      <div class="field"><label for="paste">Collez le message WhatsApp ou l'e-mail de commande</label><textarea class="textarea" id="paste" data-paste placeholder="Bonjour Zarkesh, voici ma commande :&#10;Commande ZK-…"></textarea></div>
-      <div><button class="btn btn-primary" type="button" data-act="import-order">${icon("plus")}Ajouter la commande</button></div>
-    </section>
-    <section class="panel"><h2>Suivi</h2>${S.orders.length ? orderTable(S.orders) : '<p class="help">Aucune commande pour l\'instant.</p>'}</section>`;
+      <h2>Ajouter une commande reçue autrement</h2>
+      <div class="field"><label for="paste">Collez le message WhatsApp ou l'e-mail de commande</label><textarea class="textarea" id="paste" data-paste placeholder="Bonjour Zarkesh, voici ma commande :&#10;Commande ZK-…">${esc(garde)}</textarea></div>
+      <div><button class="btn btn-secondary" type="button" data-act="import-order">${icon("plus")}Ajouter la commande</button></div>
+    </section>`;
 }
 
 function viewOrder(code) {
@@ -516,7 +549,7 @@ function viewOrder(code) {
   const c = o.customer;
   const wa = String(c.phone || "").replace(/[^\d]/g, "");
   main.innerHTML = `
-    <div class="admin-head"><div><p class="t-small"><a class="link-arrow" href="#commandes">${icon("arrow-left")}Commandes</a></p><h1>${esc(o.code)}</h1><p class="hint">Reçue le ${new Date(o.date).toLocaleString("fr-FR")}</p></div>
+    <div class="admin-head"><div><p class="t-small"><a class="link-arrow" href="#commandes">${icon("arrow-left")}Commandes</a></p><h1>${esc(o.code)}</h1><p class="hint">Reçue le ${new Date(o.date).toLocaleString("fr-FR")} · ${CANAUX[o.channel] || esc(o.channel)}${o.uid ? " · client avec un compte" : ""}</p></div>
       <div class="field"><label for="st">Statut</label><select class="select" id="st" data-order-status>${STATUSES.map(([k, l]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
     <div class="grid-2">
       <section class="panel"><h2>Client</h2>
@@ -525,17 +558,31 @@ function viewOrder(code) {
       </section>
       <section class="panel"><h2>Articles</h2>
         <div class="table-wrap"><table class="data"><thead><tr><th>Produit</th><th>Motif</th><th>Taille</th><th class="num">Qté</th><th>Prix</th></tr></thead><tbody>
-          ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.pose ? '<br><span class="tag">pose</span>' : ""}</td><td>${esc(i.motif || "—")}</td><td>${esc(i.size)}</td><td class="num">${i.qty}</td><td>${esc(i.price)}</td></tr>`).join("")}
+          ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.option === "pose" ? '<br><span class="tag">pose</span>' : ""}</td><td>${esc(i.motif || "—")}</td><td>${esc(i.size)}</td><td class="num">${esc(i.qty)}</td><td>${i.price > 0 ? esc(priceFmt(i.price * i.qty)) : "à confirmer"}</td></tr>`).join("")}
         </tbody></table></div>
-        <p><strong>Total :</strong> ${esc(o.total || "—")}</p>
+        <p><strong>Total :</strong> ${o.total == null ? "à confirmer" : esc(priceFmt(o.total))}</p>
       </section>
     </div>
-    <section class="panel"><h2>Notes internes</h2><textarea class="textarea" data-order-notes placeholder="Prix confirmé, date de retrait, acompte…">${esc(o.notes || "")}</textarea></section>
-    <section class="panel"><h2>Message d'origine</h2><div class="order-text">${esc(o.text)}</div></section>
+    <section class="panel"><h2>Notes internes</h2><textarea class="textarea" data-order-notes placeholder="Prix confirmé, date de retrait, acompte…" disabled></textarea><p class="hint">Le client ne voit pas ces notes.</p></section>
+    ${o.text ? `<section class="panel"><h2>Message d'origine</h2><div class="order-text">${esc(o.text)}</div></section>` : ""}
     <div class="sticky-actions"><button class="btn btn-ghost" type="button" data-act="del-order">${icon("trash")}Supprimer</button><a class="btn btn-primary" href="#commandes">Terminé</a></div>`;
-  $("[data-order-status]").addEventListener("change", (e) => { o.status = e.target.value; saveOrders(); toast("Statut enregistré"); });
-  $("[data-order-notes]").addEventListener("input", (e) => { o.notes = e.target.value; saveOrders(); });
+  $("[data-order-status]").addEventListener("change", async (e) => { if (!(await ecrire(() => base.changerStatut(o.code, e.target.value), "Statut enregistré : le client le voit dans son compte"))) e.target.value = o.status; });
+  const note = $("[data-order-notes]");
+  base.lireNote(o.code).then((t) => { note.value = t; note.disabled = false; }, (e) => toast(base.erreur(e)));
+  note.addEventListener("change", () => ecrire(() => base.ecrireNote(o.code, note.value), "Note enregistrée"));
   main.dataset.order = o.code;
+}
+
+// ---------- Clients ----------
+async function viewClients(main) {
+  const tete = `<div class="admin-head"><div><h1>Clients</h1><p class="help">Les personnes qui ont créé un compte sur le site (les 300 dernières). Elles modifient leurs coordonnées elles-mêmes.</p></div></div>`;
+  main.innerHTML = `${tete}<p class="help">Chargement…</p>`;
+  let l;
+  try { l = await base.lireClients(); } catch (e) { l = null; toast(base.erreur(e)); }
+  if (main.dataset.page !== "clients") return; // une autre page a été ouverte entre-temps
+  const n = (id) => S.orders.filter((o) => o.uid === id).length;
+  main.innerHTML = tete + (!l ? '<p class="help">La liste n\'a pas pu être lue. Rechargez la page.</p>' : !l.length ? '<p class="help">Aucun compte client pour l\'instant.</p>' : `<div class="table-wrap"><table class="data"><thead><tr><th>Client</th><th>Téléphone</th><th>E-mail</th><th>Ville</th><th>Inscrit le</th><th class="num">Commandes</th></tr></thead><tbody>
+    ${l.map((c) => `<tr><td><strong>${esc(c.name || "Sans nom")}</strong></td><td>${esc(c.phone || "—")}</td><td>${esc(c.email || "—")}</td><td>${esc(c.city || "—")}</td><td>${new Date(c.date).toLocaleDateString("fr-FR")}</td><td class="num">${n(c.id)}</td></tr>`).join("")}</tbody></table></div>`);
 }
 
 // ---------- Paramètres ----------
@@ -559,7 +606,8 @@ function viewSettings(main) {
       ${field("Facebook (lien)", "contact.facebook", s, { type: "url" })}
     </div></section>
     <section class="panel"><h2>Commandes</h2><div class="grid-2">
-      ${field("Recevoir les commandes sur WhatsApp", "ordering.whatsapp", s, { type: "checkbox" })}
+      ${field("Recevoir les commandes ici, dans l'administration", "ordering.online", s, { type: "checkbox", full: true })}
+      ${field("Proposer aussi l'envoi sur WhatsApp", "ordering.whatsapp", s, { type: "checkbox" })}
       ${field("Proposer aussi l'envoi par e-mail", "ordering.email", s, { type: "checkbox" })}
       ${field("Adresse d'un formulaire en ligne (facultatif)", "ordering.endpoint", s, { type: "url", full: true, placeholder: "https://formspree.io/f/…", hint: "Si vous créez un formulaire (Formspree, Getform…), les commandes y sont envoyées en plus." })}
       ${field("Ce qui se passe après l'envoi (affiché au client)", "ordering.note", s, { type: "textarea", full: true })}
@@ -576,15 +624,15 @@ function viewSettings(main) {
 // ---------- Publier ----------
 function changes() {
   const out = [];
-  const pub = Object.fromEntries(S.pub.cat.products.map((p) => [p.id, JSON.stringify(p)]));
+  const pub = Object.fromEntries(S.pub.cat.products.map((p) => [p.id, stable(p)]));
   for (const p of S.cat.products) {
     if (!pub[p.id]) out.push(`Nouveau produit : ${p.name}`);
-    else if (pub[p.id] !== JSON.stringify(p)) out.push(`Produit modifié : ${p.name}`);
+    else if (pub[p.id] !== stable(p)) out.push(`Produit modifié : ${p.name}`);
   }
   for (const id of Object.keys(pub)) if (!productById(id)) out.push(`Produit supprimé : ${JSON.parse(pub[id]).name}`);
-  if (JSON.stringify(S.cat.motifs) !== JSON.stringify(S.pub.cat.motifs)) out.push("Motifs modifiés");
-  if (JSON.stringify(S.cat.categories) !== JSON.stringify(S.pub.cat.categories)) out.push("Catégories modifiées");
-  if (JSON.stringify(S.set) !== JSON.stringify(S.pub.set)) out.push("Paramètres modifiés");
+  if (stable(S.cat.motifs) !== stable(S.pub.cat.motifs)) out.push("Motifs modifiés");
+  if (stable(S.cat.categories) !== stable(S.pub.cat.categories)) out.push("Catégories modifiées");
+  if (stable(S.set) !== stable(S.pub.set)) out.push("Paramètres modifiés");
   if (S.files.size) out.push(`${S.files.size} fichier(s) ajouté(s) (photos, motifs)`);
   return out;
 }
@@ -593,34 +641,31 @@ function viewPublish(main) {
   const ch = changes();
   const gen = S.cat.products.filter((p) => { const m = missing(p); return m.models.length || m.images.length; });
   main.innerHTML = `
-    <div class="admin-head"><div><h1>Publier</h1><p class="help">Le site en ligne lit les fichiers <code>data/catalogue.json</code> et <code>data/settings.json</code>. Pour publier vos changements, remplacez-les par ceux que vous téléchargez ici.</p></div></div>
+    <div class="admin-head"><div><h1>Publier</h1><p class="help">Vos changements partent dans la base de données et le site les affiche aussitôt.</p></div></div>
     <section class="panel"><h2>1. Vérifier</h2>
-      ${ch.length ? `<ul class="steps-list" style="list-style:disc">${ch.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : '<p class="help">Aucune différence avec le site en ligne.</p>'}
+      ${!S.base ? '<p>Première publication : tout le catalogue et les paramètres sont copiés dans la base.</p>' : ""}
+      ${ch.length ? `<ul class="steps-list" style="list-style:disc">${ch.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : S.base ? '<p class="help">Aucune différence avec le site en ligne.</p>' : ""}
       <div><a class="btn btn-secondary" href="${url("index.html?apercu=1")}" target="_blank" rel="noopener">${icon("eye")}Voir l'aperçu du site</a></div>
       <p class="help">L'aperçu s'ouvre dans ce navigateur seulement, avec vos modifications.</p>
     </section>
-    <section class="panel"><h2>2. Télécharger</h2>
+    <section class="panel"><h2>2. Mettre en ligne</h2>
+      <div><button class="btn btn-primary" type="button" data-act="publier" ${dirty() ? "" : "disabled"}>${icon("upload")}Publier maintenant</button></div>
+      ${gen.length ? `<p class="help">Réalité augmentée et images manquantes pour ${gen.length} produit(s). Sur l'ordinateur du projet : <code>npm run generate -- --product=${gen.map((p) => p.id).join(",")}</code>, puis mettez le site en ligne.</p>` : ""}
+    </section>
+    <section class="panel"><h2>Copie de sauvegarde</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-primary" type="button" data-act="zip">${icon("download")}Télécharger la publication (.zip)</button>
+        <button class="btn btn-secondary" type="button" data-act="zip">${icon("download")}Tout télécharger (.zip)</button>
         <button class="btn btn-secondary" type="button" data-act="dl-catalogue">catalogue.json</button>
         <button class="btn btn-secondary" type="button" data-act="dl-settings">settings.json</button>
       </div>
-      <p class="help">Le .zip contient <code>data/</code> et, s'il y en a, vos photos et motifs dans <code>assets/uploads/</code>.</p>
-    </section>
-    <section class="panel"><h2>3. Mettre en ligne</h2>
-      <ol class="steps-list">
-        <li>Décompressez le .zip dans le dossier <code>site</code> du projet, en remplaçant les fichiers existants.</li>
-        ${gen.length ? `<li>Générez les fichiers 3D (réalité augmentée) et les images manquants : <code>npm run generate -- --product=${gen.map((p) => p.id).join(",")}</code></li>` : ""}
-        <li>Envoyez le dossier sur l'hébergement (par exemple : <code>git add site</code>, <code>git commit</code>, <code>git push</code> pour GitHub Pages).</li>
-        <li>Revenez ici et touchez « Repartir de la version en ligne » une fois le site à jour.</li>
-      </ol>
+      <p class="help">Le site garde ces deux fichiers en secours, dans <code>public/data/</code>, au cas où la base ne répond pas.</p>
     </section>
     <section class="panel"><h2>Autres actions</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-secondary" type="button" data-act="import-json">${icon("upload")}Importer des fichiers .json</button>
         <button class="btn btn-ghost" type="button" data-act="reset">${icon("rotate")}Repartir de la version en ligne</button>
       </div>
-      <p class="help">« Repartir de la version en ligne » efface le brouillon de ce navigateur (produits, prix, paramètres et fichiers ajoutés). Les commandes enregistrées restent.</p>
+      <p class="help">« Repartir de la version en ligne » efface le brouillon de ce navigateur (produits, prix, paramètres et fichiers ajoutés). Les commandes restent.</p>
     </section>`;
 }
 
@@ -650,7 +695,7 @@ document.addEventListener("click", async (e) => {
     case "add-photo": {
       const files = await pick("image/*", true);
       for (const f of files) {
-        const path = `assets/uploads/products/${p.id}/${Date.now().toString(36)}.jpg`;
+        const path = `assets/uploads/products/${p.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.jpg`;
         await addFile(path, await compress(f));
         (p.photos ||= []).push(path);
       }
@@ -682,7 +727,7 @@ document.addEventListener("click", async (e) => {
       if (!f) return;
       const name = prompt("Nom du motif", f.name.replace(/\.[a-z0-9]+$/i, "")) || "Image";
       let id = `image-${slug(name)}`; while (motifById(id)) id += "-2";
-      const path = `assets/uploads/motifs/${id}.jpg`;
+      const path = `assets/uploads/motifs/${id}-${Date.now().toString(36)}.jpg`;
       await addFile(path, await compress(f, 2048));
       S.cat.motifs.push({ id, name, family: "Images", type: "image", image: path });
       save(); viewMotifs($("[data-main]")); toast("Image ajoutée : cochez-la dans les produits concernés."); break;
@@ -701,21 +746,51 @@ document.addEventListener("click", async (e) => {
     case "import-order": {
       const text = $("[data-paste]").value.trim();
       if (!text) { toast("Collez d'abord le message de commande."); return; }
-      const o = parseOrder(text);
+      const o = versCommande(parseOrder(text));
       if (S.orders.some((x) => x.code === o.code)) { toast("Cette commande est déjà enregistrée."); location.hash = `#commande/${encodeURIComponent(o.code)}`; return; }
-      if (!o.items.length) toast("Aucun article reconnu : la commande est ajoutée avec le message complet.");
-      S.orders.unshift(o); saveOrders();
+      b.disabled = true;
+      const ok = await ecrire(() => base.ajouterCommande({ ...o, date: null }), o.items.length ? "Commande ajoutée" : "Aucun article reconnu : la commande est ajoutée avec le message complet.");
+      b.disabled = false;
+      if (!ok) return;
+      $("[data-paste]").value = "";
       location.hash = `#commande/${encodeURIComponent(o.code)}`; break;
+    }
+    case "envoyer-locales": {
+      b.disabled = true;
+      const reste = [];
+      for (const o of anciennesCommandes()) {
+        if (S.orders.some((x) => x.code === o.code)) continue;
+        try { await base.ajouterCommande(versCommande(o)); if (o.notes) await base.ecrireNote(o.code, o.notes); } catch { reste.push(o); }
+      }
+      if (reste.length) localStorage.setItem(ORDERS_KEY, JSON.stringify(reste)); else localStorage.removeItem(ORDERS_KEY);
+      toast(reste.length ? `${reste.length} commande(s) n'ont pas pu être envoyées.` : "Commandes envoyées dans la base.");
+      viewOrders($("[data-main]")); break;
     }
     case "del-order": {
       const code = $("[data-main]").dataset.order;
-      if (!confirm("Supprimer cette commande de ce navigateur ?")) return;
-      S.orders = S.orders.filter((o) => o.code !== code); saveOrders(); location.hash = "#commandes"; break;
+      if (!confirm("Supprimer définitivement cette commande ? Le client ne la verra plus non plus.")) return;
+      if (await ecrire(() => base.supprimerCommande(code), "Commande supprimée")) location.hash = "#commandes"; break;
+    }
+    case "publier": {
+      b.disabled = true; b.textContent = "Publication…";
+      const cat = cleanCatalogue(), set = clone(S.set), nouvelles = base.photosDe(cat).filter((p) => S.files.has(p)), avant = S.base ? base.photosDe(S.base.cat) : [];
+      try {
+        for (const p of nouvelles) await base.envoyerPhoto(p, S.files.get(p)); // les photos d'abord : le site ne montre jamais une photo absente
+        const versions = await base.publier({ cat, set, avant: S.base });
+        S.base = { cat, set, versions }; S.pub = { cat: clone(cat), set: clone(set) }; S.cat = clone(cat); S.set = clone(set);
+        localStorage.removeItem(DRAFT_KEYS.catalogue); localStorage.removeItem(DRAFT_KEYS.settings);
+        for (const p of S.files.keys()) await delFile(p).catch(() => {});
+        S.files.clear();
+        const gardees = new Set(base.photosDe(cat));
+        for (const p of avant) if (!gardees.has(p)) base.supprimerPhoto(p).catch(() => {}); // photos qui ne servent plus
+        toast("C'est en ligne.");
+      } catch (e) { toast(base.erreur(e)); }
+      status(); route(); break;
     }
     case "export-orders": {
-      const rows = [["Commande", "Date", "Statut", "Nom", "Téléphone", "Ville", "Adresse", "Réception", "Articles", "Total", "Notes"]];
-      for (const o of S.orders) rows.push([o.code, new Date(o.date).toLocaleDateString("fr-FR"), statusLabel(o.status), o.customer.name, o.customer.phone, o.customer.city, o.customer.address, o.reception, o.items.map((i) => `${i.qty} × ${i.name} (${[i.motif, i.size].filter(Boolean).join(", ")})`).join(" ; "), o.total, o.notes]);
-      const csv = "﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+      const rows = [["Commande", "Date", "Statut", "Origine", "Nom", "Téléphone", "Ville", "Adresse", "Réception", "Articles", "Total"]];
+      for (const o of S.orders) rows.push([o.code, new Date(o.date).toLocaleDateString("fr-FR"), statusLabel(o.status), CANAUX[o.channel] || o.channel, o.customer.name, o.customer.phone, o.customer.city, o.customer.address, o.reception, o.items.map((i) => `${i.qty} × ${i.name} (${[i.motif, i.size].filter(Boolean).join(", ")})`).join(" ; "), o.total ?? "à confirmer"]);
+      const csv = "﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/^(?=[=@\t]|[+-](?![\d\s]+$))/, "'").replace(/"/g, '""')}"`).join(";")).join("\r\n");
       download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `commandes-zarkesh-${new Date().toISOString().slice(0, 10)}.csv`); break;
     }
     case "dl-catalogue": download(new Blob([JSON.stringify(cleanCatalogue(), null, 2)], { type: "application/json" }), "catalogue.json"); break;
@@ -757,11 +832,82 @@ function cleanCatalogue() {
   return c;
 }
 
-// ---------- Démarrage ----------
-try {
-  await load();
+// ---------- Connexion du gérant ----------
+function viewLogin(main) {
+  main.innerHTML = `
+    <div class="admin-head"><div><h1>Connexion</h1><p class="help">Réservé au gérant de Zarkesh.</p></div></div>
+    <section class="panel" style="max-width:460px">
+      <button class="btn btn-secondary" type="button" data-login-google>Continuer avec Google</button>
+      <form class="rows" data-login novalidate>
+        <div class="field"><label for="l-email">E-mail</label><input class="input" id="l-email" name="email" type="email" autocomplete="username"></div>
+        <div class="field"><label for="l-mdp">Mot de passe</label><input class="input" id="l-mdp" name="mdp" type="password" autocomplete="current-password"></div>
+        <button class="btn btn-primary" type="submit">Se connecter</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-login-oubli>Mot de passe oublié ?</button>
+      </form>
+      <p class="help" role="alert" data-login-err></p>
+    </section>`;
+  const form = $("[data-login]"), dire = (t) => { $("[data-login-err]").textContent = t; };
+  const tenter = async (f) => { dire(""); try { await f(); await entrer(); } catch (e) { dire(base.erreur(e)); } };
+  $("[data-login-google]").addEventListener("click", () => tenter(base.connexionGoogle));
+  form.addEventListener("submit", (e) => { e.preventDefault(); tenter(() => base.connexion(form.email.value.trim(), form.mdp.value)); });
+  $("[data-login-oubli]").addEventListener("click", async () => {
+    if (!form.email.value.trim()) return dire("Indiquez d'abord votre e-mail.");
+    try { await base.oubli(form.email.value.trim()); dire("Si ce compte existe, un e-mail vient de partir."); } catch (e) { dire(base.erreur(e)); }
+  });
+}
+
+// connecté, mais pas encore gérant : comment ouvrir l'accès, une seule fois
+function viewAcces(main) {
+  const u = base.utilisateur();
+  main.innerHTML = `
+    <div class="admin-head"><div><h1>Accès à ouvrir</h1><p class="help">Vous êtes connecté avec ${esc(u.email || u.phoneNumber || "ce compte")}, qui n'est pas encore gérant.</p></div><button class="btn btn-secondary" type="button" data-sortir>Changer de compte</button></div>
+    <section class="panel"><h2>Si vous êtes le gérant</h2>
+      <ol class="steps-list">
+        <li>Copiez votre identifiant : <code data-uid>${esc(u.uid)}</code> <button class="btn btn-secondary btn-sm" type="button" data-copier>Copier</button></li>
+        <li>Ouvrez <a href="${base.console_}/firestore/databases/-default-/data" target="_blank" rel="noopener">Firestore dans la console Firebase</a>, puis « Commencer une collection » (ou « Start collection »).</li>
+        <li>Identifiant de la collection : <code>admins</code>. Identifiant du document : collez votre identifiant. Ajoutez un champ <code>nom</code> avec votre nom, puis enregistrez.</li>
+        <li>Revenez ici et touchez « Vérifier ».</li>
+      </ol>
+      <div><button class="btn btn-primary" type="button" data-verifier>Vérifier</button></div>
+      <p class="help">Personne ne peut devenir gérant depuis le site : seul le propriétaire du projet Firebase peut ouvrir cet accès.</p>
+    </section>`;
+  $("[data-copier]").addEventListener("click", () => navigator.clipboard.writeText(u.uid).then(() => toast("Identifiant copié")));
+  $("[data-verifier]").addEventListener("click", () => entrer().catch((e) => toast(base.erreur(e))));
+  $("[data-sortir]").addEventListener("click", async () => { await base.deconnexion(); location.reload(); });
+}
+
+/** Affiche la connexion, l'accès à ouvrir, ou l'administration */
+let ouvert = false;
+async function entrer() {
+  const main = $("[data-main]");
+  if (!base.utilisateur()) return viewLogin(main);
+  if (!(await base.estGerant())) return viewAcces(main);
+  if (ouvert) return;
+  ouvert = true;
+  try { await load(); } catch (e) { ouvert = false; throw e; }
+  let premier = true;
+  await new Promise((pret) => base.suivreCommandes((liste, ajoutees) => {
+    S.orders = liste;
+    if (premier) { premier = false; return pret(); }
+    const neuves = liste.filter((o) => ajoutees.includes(o.code) && o.channel !== "manuel");
+    if (neuves.length) toast(`Nouvelle commande de ${neuves[0].customer.name}`);
+    const page = $("[data-main]").dataset.page; // redessine seulement les listes, jamais une saisie en cours
+    if (page === "commandes" && document.activeElement?.id !== "paste") viewOrders(main); else if (!page || page === "tableau") viewDashboard(main);
+  }, (e) => { toast(base.erreur(e)); pret(); }));
+  document.body.dataset.gerant = "";
+  $("[data-deconnexion]").hidden = false;
+  $("[data-deconnexion]").addEventListener("click", async () => { await base.deconnexion(); location.reload(); });
+  window.addEventListener("hashchange", route);
   status();
   route();
+}
+
+// ---------- Démarrage ----------
+try {
+  if (!base.disponible) throw new Error("le projet Firebase n'est pas encore relié : js/firebase-config.js");
+  await base.demarrer();
+  $("[data-status]").textContent = "";
+  await entrer();
 } catch (err) {
-  $("[data-main]").innerHTML = `<div class="alert">${icon("info")}<span>Les fichiers du site n'ont pas pu être lus (${esc(err.message)}). Ouvrez l'administration depuis le site en ligne ou un serveur local.</span></div>`;
+  $("[data-main]").innerHTML = `<div class="alert">${icon("info")}<span>L'administration n'a pas pu s'ouvrir. ${esc(base.erreur(err))} Vérifiez la connexion internet, puis rechargez la page.</span></div>`;
 }

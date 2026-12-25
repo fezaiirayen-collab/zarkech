@@ -42,7 +42,7 @@ const only = args.pages ? String(args.pages).split(",") : Object.keys(PAGES);
 const PORT = 8600 + Math.floor(Math.random() * 300);
 const BASE = "/zarkech/";
 const server = await serve(path.join(ROOT, "dist"), PORT, "127.0.0.1", BASE);
-const browser = await chromium.launch({ headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM || undefined, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] });
 const views = {
   mobile: { ...devices["Pixel 7"] },
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
