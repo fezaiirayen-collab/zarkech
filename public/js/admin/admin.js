@@ -909,5 +909,5 @@ try {
   $("[data-status]").textContent = "";
   await entrer();
 } catch (err) {
-  $("[data-main]").innerHTML = `<div class="alert">${icon("info")}<span>L'administration n'a pas pu s'ouvrir. ${esc(base.erreur(err))} Vérifiez la connexion internet, puis rechargez la page.</span></div>`;
+  $("[data-main]").innerHTML = `<div class="admin-head"><h1>Administration</h1></div><div class="alert">${icon("info")}<span>L'administration n'a pas pu s'ouvrir. ${esc(base.erreur(err))} Vérifiez la connexion internet, puis rechargez la page.</span></div>`;
 }

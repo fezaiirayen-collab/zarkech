@@ -5,7 +5,7 @@ Mode: Persuade (accueil, personnalisation), Operate (boutique, fiche produit, pa
 Audience: particuliers en Tunisie sur téléphone ; gérant Zarkesh (administration).
 Job: choisir une pièce en verre imprimé, un motif, une taille ; la voir en vrai (2D, 3D, AR, VR) ; envoyer la commande.
 Proof: rendus 3D générés des vraies pièces et motifs, AR à taille réelle par taille. Aucun avis, prix ou délai inventé.
-Constraints: références du client (captures de boutique et d'application) pour la structure, logo Zarkesh pour l'identité. Pas de base de données. Jamais le nom, le logo, les couleurs ou les photos de l'enseigne des captures.
+Constraints: références du client (captures de boutique et d'application) pour la structure, logo Zarkesh pour l'identité. Base de données Firebase (voir BASE-DE-DONNEES.md). Jamais le nom, le logo, les couleurs ou les photos de l'enseigne des captures.
 Open decisions: prix, coordonnées, pose à domicile, conditions de vente, vraies photos.
 
 ## Direction contract
