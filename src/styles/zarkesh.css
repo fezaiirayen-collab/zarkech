@@ -32,7 +32,7 @@
   color-scheme: light;
 }
 @media (min-width: 640px) { :root { --pad: 28px; --gap: 16px; } }
-@media (min-width: 960px) { :root { --pad: 48px; --gap: 24px; --section: 96px; --haut: 84px; --onglets: 0px; --r: 24px; } }
+@media (min-width: 960px) { :root { --pad: 48px; --gap: 24px; --section: 96px; --haut: 96px; --onglets: 0px; --r: 24px; } }
 
 /* ---------- Socle ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -124,8 +124,10 @@ button.swatch:hover { outline-color: var(--bord); }
 /* ---------- Logo ---------- */
 /* le logo fourni, symbole au-dessus du nom : assez grand pour que le nom se lise */
 .logo { display: inline-flex; align-items: center; color: #000; text-decoration: none; flex: none; }
-.logo svg { display: block; height: 46px; width: auto; fill: currentColor; }
-@media (min-width: 960px) { .logo svg { height: 62px; } }
+.logo svg { display: block; height: 58px; width: auto; fill: currentColor; }
+@media (min-width: 960px) { .logo svg { height: 76px; } }
+/* le logo tient sa place face au slogan de l'accueil : sur téléphone il n'est que sur l'accueil, dont l'en-tête est un peu plus haut */
+@media (max-width: 959.98px) { .home { --haut: 72px; } }
 
 /* ---------- En-tête ---------- */
 .top { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, .94); backdrop-filter: blur(14px); padding-top: var(--encoche); }
@@ -136,7 +138,8 @@ button.swatch:hover { outline-color: var(--bord); }
 .back { margin-left: -10px; }
 .nav { display: none; }
 .mobile-only { display: inline-grid; }
-@media (max-width: 959.98px) { .desktop-only { display: none !important; } .inner .top .logo { display: none; } }
+/* téléphone, pages intérieures : retour, titre, recherche, compte et menu tiennent sur une rangée */
+@media (max-width: 959.98px) { .desktop-only { display: none !important; } .inner .top .logo { display: none; } .inner .top-in { gap: 4px; } }
 @media (min-width: 960px) {
   .mobile-only, .top-title, .back { display: none !important; }
   .top-in { gap: 32px; }
@@ -162,6 +165,7 @@ button.swatch:hover { outline-color: var(--bord); }
 /* téléphone, accueil : la recherche tient dans l'en-tête, entre le logo et le menu */
 .search-pill { flex: 1; min-width: 0; min-height: 40px; padding: 0 14px; overflow: hidden; white-space: nowrap; text-align: left; }
 .search-pill.mobile-only { display: flex; }
+@media (max-width: 359.98px) { .search-pill { gap: 7px; padding: 0 11px; } }
 .search-panel { position: absolute; top: calc(100% + 10px); right: 0; width: 400px; padding: 20px; background: var(--blanc); border-radius: var(--r); box-shadow: var(--flotte); }
 @media (min-width: 960px) { .search { display: block; } .top-actions { margin-left: 0; } }
 .hits { display: grid; gap: 2px; }
@@ -245,7 +249,7 @@ a.tile:hover > img { opacity: .92; }
 @media (max-width: 359.98px) { .duos { gap: 9px; } .duo { width: 38px; height: 38px; } .une-texte .btn { padding-inline: 18px; } }
 @media (min-width: 960px) {
   .une { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: 1fr auto auto 1fr; gap: 0 64px; padding-top: 12px; }
-  .une-photo { grid-column: 2; grid-row: 1 / -1; aspect-ratio: auto; height: clamp(440px, calc(100svh - 190px), 640px); }
+  .une-photo { grid-column: 2; grid-row: 1 / -1; align-self: center; aspect-ratio: 1.45; height: auto; max-height: 640px; }
   .une-texte { grid-row: 2; display: grid; justify-content: start; justify-items: start; gap: 20px; }
   .une h1 { font-size: clamp(38px, 3.9vw, 56px); line-height: 1.12; letter-spacing: -0.035em; }
   .une-intro { display: block; max-width: 36ch; font-size: 17px; line-height: 1.6; color: var(--acier); }
@@ -441,7 +445,7 @@ a.tile:hover > img { opacity: .92; }
 @media (min-width: 960px) { .achat { position: sticky; top: calc(var(--haut) + 16px); gap: 28px; } }
 .achat-tete { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
 .achat-tete > :not(h1):not(.icon-btn) { grid-column: 1 / -1; }
-.achat h1 { font-size: clamp(23px, 2.2vw, 30px); font-weight: 600; line-height: 1.22; letter-spacing: -0.025em; }
+.achat h1 { font-size: clamp(23px, 2.2vw, 30px); font-weight: 600; line-height: 1.22; letter-spacing: -0.025em; text-wrap: balance; }
 .achat-tete .icon-btn { margin: -6px -10px 0 0; }
 .prix-grand { margin-top: 10px; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; }
 .option { display: grid; gap: 12px; }
@@ -681,6 +685,37 @@ dialog.modal::backdrop { background: rgba(22, 25, 28, .36); }
 /* sur un téléphone en hauteur, l'animation (16:9) est agrandie : le logo et le nom remplissent la largeur */
 #ouverture-anim { position: absolute; left: 50%; top: 50%; width: max(100vw, min(190vw, 160vh)); aspect-ratio: 16 / 9; translate: -50% -50%; }
 html.avec-ouverture { overflow: hidden; scrollbar-gutter: stable; }
+
+/* ---------- Mon compte (gardé sur l'appareil) ---------- */
+.espace-entree { max-width: 540px; }
+.espace-carte { display: grid; gap: 20px; align-content: start; padding: 24px 20px; border-radius: var(--r); background: var(--carte); }
+.espace-carte .notice { background: var(--blanc); }
+.espace-entree .segment { justify-self: start; }
+.espace-tete { display: grid; gap: 14px; margin-bottom: 24px; }
+.espace-tete .btn { justify-self: start; }
+.espace-tete .btn { gap: 8px; }
+.espace-grille { display: grid; gap: var(--gap); align-items: start; }
+.espace-cote { display: grid; gap: var(--gap); }
+.espace-liens { display: grid; border-radius: var(--r); background: var(--carte); overflow: hidden; }
+.espace-liens a { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; min-height: 58px; padding: 0 20px; color: var(--encre); text-decoration: none; }
+.espace-liens a + a { border-top: 1px solid var(--blanc); }
+.espace-liens a:hover { background: var(--carte-2); }
+.espace-liens .icon { width: 20px; height: 20px; }
+.espace-liens .icon:last-child { width: 17px; height: 17px; color: var(--acier); }
+@media (min-width: 960px) {
+  .espace-entree { margin-inline: auto; }
+  .espace-tete { grid-template-columns: 1fr auto; align-items: center; }
+  .espace-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .espace-carte { padding: 32px; }
+}
+.mdp { position: relative; }
+.mdp .input { padding-right: 104px; }
+.mdp-voir { position: absolute; top: 50%; right: 6px; translate: 0 -50%; min-height: 38px; padding: 0 14px; border: 0; border-radius: var(--rond); background: none; font-size: 14px; font-weight: 500; color: var(--verre); }
+.mdp-voir:hover { background: var(--carte); }
+.lien-discret { padding: 0; border: 0; background: none; color: var(--acier); font-size: 14px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.lien-discret:hover { color: var(--encre); }
+.connecte { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--verre); box-shadow: 0 0 0 2px var(--blanc); }
+.menu-compte small { display: block; font-size: 13px; font-weight: 400; color: var(--acier); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }

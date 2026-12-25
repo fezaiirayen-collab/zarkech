@@ -1,10 +1,10 @@
 // Tous les motifs d'impression : une famille à la fois si on le souhaite, une grille simple.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { products, motifLarge, data, service, url } from "../lib/data.js";
+import { products, motifLarge, motifsAuChoix, service, url } from "../lib/data.js";
 
 export default function Motifs() {
-  const all = products(), list = data().catalogue.motifs.filter((m) => all.some((p) => p.motifs.includes(m.id)));
+  const all = products(), list = motifsAuChoix().filter((m) => all.some((p) => p.motifs.includes(m.id)));
   const familles = [...new Set(list.map((m) => m.family))], [f, setF] = useState("");
   return (
     <div className="container">

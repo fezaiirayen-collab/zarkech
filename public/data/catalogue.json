@@ -6,7 +6,7 @@
       "id": "tables",
       "name": "Tables en verre",
       "short": "Tables",
-      "description": "Plateaux en verre imprimé pour le salon et la salle à manger. Le motif couvre tout le plateau, sans transparence."
+      "description": "Tables en verre pour le salon et la salle à manger : plateaux imprimés en couleurs, ou verre teinté qui laisse passer la lumière."
     },
     {
       "id": "douche",
@@ -24,7 +24,7 @@
       "id": "tableaux",
       "name": "Tableaux muraux en verre",
       "short": "Tableaux",
-      "description": "Tableaux en verre imprimé, fixés au mur par des entretoises. Formats paysage, portrait, carré et triptyque."
+      "description": "Tableaux en verre imprimé, fixés au mur par des entretoises ou encadrés. Formats paysage, portrait, carré et triptyque."
     },
     {
       "id": "echecs",
@@ -55,9 +55,40 @@
     { "id": "echecs-classique", "name": "Classique noir et blanc", "family": "Échiquiers", "colors": ["#141414", "#f4f3f0"] },
     { "id": "echecs-marbre", "name": "Marbre blanc et noir", "family": "Échiquiers", "colors": ["#f1efea", "#16161a"] },
     { "id": "echecs-medina", "name": "Médina bleu et blanc", "family": "Échiquiers", "colors": ["#1d4f91", "#f4f1e8"] },
-    { "id": "echecs-noyer", "name": "Noyer et érable", "family": "Échiquiers", "colors": ["#6b4429", "#e3c99f"] }
+    { "id": "echecs-noyer", "name": "Noyer et érable", "family": "Échiquiers", "colors": ["#6b4429", "#e3c99f"] },
+    { "id": "turban-dore", "name": "Turban doré", "family": "Image unique", "type": "image", "image": "assets/images/turban-dore.webp", "unique": true, "colors": ["#0b0908", "#c49a4a", "#d9cdb8"] },
+    { "id": "ambre", "name": "Marron ambré", "family": "Verre teinté", "unique": true, "colors": ["#5a3a1f", "#b98f63"] },
+    { "id": "leopard-ambre", "name": "Léopard ambré", "family": "Verre teinté", "unique": true, "colors": ["#b98f63", "#1d1712"] },
+    { "id": "leopard-clair", "name": "Léopard transparent", "family": "Verre teinté", "unique": true, "colors": ["#e6eceb", "#1d1712"] }
   ],
   "products": [
+    {
+      "id": "table-basse-zelie",
+      "category": "tables",
+      "name": "Table basse Zelie",
+      "short": "Rectangulaire, en verre trempé transparent",
+      "description": "Tout est en verre, le plateau comme les pieds : on voit le tapis et le sol à travers. Le marron ambré devient plus foncé là où les verres se superposent. Le motif léopard s'imprime sur le même verre ambré ou sur un verre clair, et la lumière passe entre les taches.",
+      "model": { "type": "table-verre", "thickness": 10, "finish": "verre" },
+      "placement": "floor",
+      "room": "salon",
+      "salon": "zelie",
+      "sizes": [
+        { "id": "110x60", "label": "110 × 60 cm", "w": 110, "d": 60, "h": 40, "price": null }
+      ],
+      "defaultSize": "110x60",
+      "motifs": ["ambre", "leopard-ambre", "leopard-clair"],
+      "defaultMotif": "ambre",
+      "customImage": false,
+      "customSize": false,
+      "specs": [
+        ["Plateau", "Verre trempé, angles arrondis"],
+        ["Pieds", "4 panneaux de verre trempé"],
+        ["Hauteur", "40 cm"]
+      ],
+      "care": "Chiffon microfibre et nettoyant pour vitres. Éviter les éponges abrasives.",
+      "featured": true,
+      "visible": true
+    },
     {
       "id": "table-basse-carthage",
       "category": "tables",
@@ -257,6 +288,31 @@
       ],
       "care": "Chiffon microfibre et nettoyant pour vitres.",
       "featured": false,
+      "visible": true
+    },
+    {
+      "id": "tableau-turban-dore",
+      "category": "tableaux",
+      "name": "Tableau encadré Turban doré",
+      "short": "Image imprimée au verso du verre, cadre doré fin",
+      "description": "Un portrait au turban doré, sur fond noir. L'image est imprimée au verso du verre, dont la surface est légèrement mate : les reflets restent doux. Un cadre doré fin en fait le tour.",
+      "model": { "type": "wall-frame", "thickness": 4, "finish": "laiton" },
+      "placement": "wall",
+      "room": "salon",
+      "sizes": [
+        { "id": "70x98", "label": "70 × 98 cm", "w": 70, "h": 98, "price": null }
+      ],
+      "defaultSize": "70x98",
+      "motifs": ["turban-dore"],
+      "defaultMotif": "turban-dore",
+      "customImage": false,
+      "customSize": false,
+      "specs": [
+        ["Verre", "Imprimé au verso, surface légèrement mate"],
+        ["Cadre", "Doré, bord fin"]
+      ],
+      "care": "Chiffon microfibre sec ou légèrement humide.",
+      "featured": true,
       "visible": true
     },
     {

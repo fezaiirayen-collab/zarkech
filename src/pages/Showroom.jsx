@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../components/ui.jsx";
-import { cardImage, minPrice, motif, priceLabel, productUrl } from "../lib/data.js";
+import { cardImage, imageUnique, minPrice, motif, priceLabel, productUrl, sizeOf } from "../lib/data.js";
 import { toast } from "../lib/ui.js";
 
 export default function Showroom() {
@@ -40,7 +40,7 @@ export default function Showroom() {
             {sel && (
               <div className="showroom-card">
                 <img src={img.thumb} alt="" width="64" height="64" />
-                <div><strong>{sel.name}</strong><span>{motif(sel.defaultMotif)?.name}{minPrice(sel) != null && `, ${priceLabel(sel)}`}</span></div>
+                <div><strong>{sel.name}</strong><span>{imageUnique(sel) ? sizeOf(sel).label : motif(sel.defaultMotif)?.name}{minPrice(sel) != null && `, ${priceLabel(sel)}`}</span></div>
                 <Link className="btn btn-ink btn-sm" to={productUrl(sel)}>Voir la fiche</Link>
               </div>
             )}

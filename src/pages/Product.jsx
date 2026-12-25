@@ -7,7 +7,7 @@ import Reprint from "../components/Reprint.jsx";
 import Vues from "../components/Vues.jsx";
 import Zoom from "../components/Zoom.jsx";
 import { Icon, Stepper, styleOf } from "../components/ui.jsx";
-import { product, products, motif, productMotifs, sizeOf, priceOf, formatPrice, imagesFor, modelUrl, swatchStyle, service, category, settings } from "../lib/data.js";
+import { product, products, motif, productMotifs, imageUnique, verreTeinte, sizeOf, priceOf, formatPrice, imagesFor, modelUrl, swatchStyle, service, category, settings, url } from "../lib/data.js";
 import { addToCart, toggleFavorite } from "../lib/store.js";
 import { toast } from "../lib/ui.js";
 import { importImage, getImage, pickFile, coverCanvas, loadImg } from "../lib/perso.js";
@@ -19,6 +19,8 @@ import NotFound from "./NotFound.jsx";
 
 const ORDER = ["photo", "scene", "studio", "face", "detail", "motif"];
 const KIND = { studio: "vue d'ensemble", face: "le motif à plat", detail: "détail du verre et des fixations", scene: "mise en situation", motif: "le motif", photo: "photo" };
+const KIND_UNIQUE = { ...KIND, face: "vue de face", detail: "détail du cadre et du verre" }; // tableau vendu avec sa seule image
+const KIND_VERRE = { ...KIND, face: "vue de face", detail: "détail du verre et des pieds" }; // verre teinté et transparent
 const sorted = (l) => [...l].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 
 export default function ProductPage() {
@@ -29,12 +31,12 @@ export default function ProductPage() {
 function Product({ p }) {
   const [params, setParams] = useSearchParams(), qm = params.get("m"), qt = params.get("t");
   const allowPerso = !!(p.customImage && service("customImage")), allowCustom = !!(p.customSize && service("customSize")), allowPose = !!(p.installable && service("installation"));
-  const isTable = ["table-rect", "table-dining", "table-round", "chessboard"].includes(p.model.type), oneSide = p.model.type === "table-round" || p.model.type === "chessboard";
+  const isTable = ["table-rect", "table-verre", "table-dining", "table-round", "chessboard"].includes(p.model.type), oneSide = p.model.type === "table-round" || p.model.type === "chessboard";
   const [m, setM] = useState(p.motifs.includes(qm) || (qm === "perso" && allowPerso) ? qm : p.defaultMotif);
   const [size, setSize] = useState(p.sizes.some((s) => s.id === qt) || (qt === "sur-mesure" && allowCustom) ? qt : p.defaultSize);
   const [custom, setCustom] = useState({ w: "", h: "" }), [pose, setPose] = useState(false), [qty, setQty] = useState(1), [perso, setPerso] = useState(null);
   const [view, setView] = useState(params.get("vue") === "3d" ? "3d" : "photos"), [slide, setSlide] = useState(0), [zoom, setZoom] = useState(null);
-  const fav = useFavorites().has(p.id), c = category(p.category);
+  const fav = useFavorites().has(p.id), c = category(p.category), unique = imageUnique(p), teinte = verreTeinte(p), kind = unique ? KIND_UNIQUE : teinte ? KIND_VERRE : KIND;
 
   // barre d'achat du téléphone : seulement quand le bouton principal n'est plus à l'écran
   const mainBuy = useRef(null), [barOn, setBarOn] = useState(false);
@@ -42,6 +44,7 @@ function Product({ p }) {
 
   const s = sizeOf(p, size === "sur-mesure" ? p.defaultSize : size), base = m === "perso" ? p.defaultMotif : m;
   const mName = m === "perso" ? "Votre image" : motif(m)?.name || m, sizeName = size === "sur-mesure" ? "Sur mesure" : s.label;
+  const titre = unique ? p.name : `${p.name}, ${mName}`, choix = unique ? sizeName : `${mName}, ${sizeName}`, uneTaille = p.sizes.length === 1 && !allowCustom;
   const price = size === "sur-mesure" ? null : priceOf(p, size), priceMain = size === "sur-mesure" ? "Sur devis" : price == null ? "Prix sur demande" : formatPrice(price);
   const priceNote = price == null ? "Nous le confirmons avec votre commande." : qty > 1 ? `${qty} exemplaires : ${formatPrice(price * qty)}` : "";
 
@@ -74,7 +77,7 @@ function Product({ p }) {
   // ---------- 3D et réalité augmentée ----------
   const box3d = useRef(null), viewer = useRef(null), viewerReady = useRef(null), pending = useRef(null), [loading3d, setLoading3d] = useState(false);
   const orbit = p.placement === "wall" ? "0deg 86deg auto" : isTable ? "32deg 58deg auto" : "28deg 80deg auto";
-  const modelSrc = useCallback(async () => modelUrl(p, s.id, base) || (await import("../lib/glb.js")).buildGlbUrl(p, s, motif(base)), [p, s, base]);
+  const modelSrc = useCallback(async () => modelUrl(p, s.id, base) || (teinte && modelUrl(p, p.defaultSize, base)) || (await import("../lib/glb.js")).buildGlbUrl(p, s, motif(base)), [p, s, base, teinte]);
   const persoCanvas = useCallback((flip) => { const ps = printSize(p, s); return coverCanvas(perso.img, ps.cmW, ps.cmH, 1024, flip); }, [p, s, perso]);
   const ensureViewer = useCallback(() => {
     if (!viewerReady.current) viewerReady.current = import("../lib/viewer3d.js").then(({ createViewer }) => createViewer(box3d.current, `${p.name} en 3D`)).then((v) => (viewer.current = v));
@@ -86,7 +89,7 @@ function Product({ p }) {
     pending.current = (async () => {
       try {
         const st = imagesFor(p, base).list.find((i) => i.kind === "studio");
-        await viewer.current.set({ src: await modelSrc(), poster: st ? st.small || st.src : "", placement: p.placement, orbit, taille: s.id, plat: isTable, arModes: m === "perso" ? "webxr quick-look" : "scene-viewer webxr quick-look" });
+        await viewer.current.set({ src: await modelSrc(), poster: st ? st.small || st.src : "", placement: p.placement, orbit, taille: s.id, plat: isTable, teinte, reflets: p.salon ? url(`assets/salons/${p.salon}/reflets.hdr`) : "", arModes: m === "perso" ? "webxr quick-look" : "scene-viewer webxr quick-look" });
         if (m === "perso" && perso) await viewer.current.applyImage(persoCanvas(true));
       } catch (err) { console.error(err); toast("La 3D n'a pas pu être chargée. Vérifiez votre connexion."); } finally { setLoading3d(false); }
     })();
@@ -110,7 +113,7 @@ function Product({ p }) {
   };
   const startVR = async () => {
     if (needImage()) return;
-    try { await (await import("../lib/vr.js")).openVR({ product: p, size: s, src: await modelSrc(), canvas: m === "perso" ? persoCanvas(false) : null, title: `${p.name} · ${mName}` }); } catch (err) { console.error(err); toast("La visite VR n'a pas pu démarrer sur cet appareil."); }
+    try { await (await import("../lib/vr.js")).openVR({ product: p, size: s, src: await modelSrc(), motif: base, canvas: m === "perso" ? persoCanvas(false) : null, title: unique ? p.name : `${p.name} · ${mName}` }); } catch (err) { console.error(err); toast("La visite VR n'a pas pu démarrer sur cet appareil."); }
   };
 
   // ---------- Image du client ----------
@@ -137,7 +140,7 @@ function Product({ p }) {
   };
 
   const dims = p.model.type === "table-round" ? `Ø ${s.w} cm, hauteur ${s.h} cm` : s.d ? `${s.w} × ${s.d} cm, hauteur ${s.h} cm` : s.h ? `${s.w} × ${s.h} cm` : `${s.w} × ${s.w} cm`;
-  const specs = [["Dimensions", size === "sur-mesure" ? "Sur mesure" : dims], ["Motif", mName], ["Impression", "Numérique : le verre devient coloré et opaque"], ...p.specs.filter(([k]) => k !== "Hauteur")];
+  const specs = [["Dimensions", size === "sur-mesure" ? "Sur mesure" : dims], ...(unique ? [] : teinte ? [["Finition", mName], ["Verre", "Transparent : on voit à travers"]] : [["Motif", mName], ["Impression", "Numérique : le verre devient coloré et opaque"]]), ...p.specs.filter(([k]) => k !== "Hauteur")];
   const same = m !== "perso" ? products().filter((x) => x.id !== p.id && x.motifs.includes(m)) : [], related = same.length >= 3 ? same : [...same, ...products().filter((x) => x.id !== p.id && !same.includes(x) && (x.category === p.category || x.featured))].slice(0, 8);
   const P = service("pickup"), L = service("delivery");
 
@@ -152,14 +155,14 @@ function Product({ p }) {
             {items.map((it, i) => (
               <figure key={it.kind + (it.kind === "photo" ? i : "")}>
                 {it.kind === "perso" ? <div className="perso-canvas" ref={persoBox} />
-                  : i === 0 ? <Reprint src={it.src} srcSet={it.srcset} sizes="(min-width: 960px) 60vw, 75vw" eager position={it.kind === "scene" ? focus(p.id) : undefined} alt={`${p.name}, ${mName} : ${KIND[it.kind]}`} />
-                    : <img src={it.small || it.src} srcSet={it.srcset || undefined} sizes="(min-width: 960px) 30vw, 55vw" alt={`${p.name}, ${mName} : ${KIND[it.kind]}`} loading="lazy" width="1200" height="1200" />}
-                {it.kind !== "perso" && <button className="agrandir" type="button" aria-label={`Agrandir : ${KIND[it.kind]}`} onClick={() => setZoom(i)} />}
+                  : i === 0 ? <Reprint src={it.src} srcSet={it.srcset} sizes="(min-width: 960px) 60vw, 75vw" eager position={it.kind === "scene" ? focus(p.id) : undefined} alt={`${titre} : ${kind[it.kind]}`} />
+                    : <img src={it.small || it.src} srcSet={it.srcset || undefined} sizes="(min-width: 960px) 30vw, 55vw" alt={`${titre} : ${kind[it.kind]}`} loading="lazy" width="1200" height="1200" />}
+                {it.kind !== "perso" && <button className="agrandir" type="button" aria-label={`Agrandir : ${kind[it.kind]}`} onClick={() => setZoom(i)} />}
                 {i === 0 && it.kind !== "photo" && <span className="etiquette">{it.kind === "perso" ? "Aperçu de votre image" : it.kind === "motif" ? "Motif imprimé" : "Rendu 3D"}</span>}
               </figure>
             ))}
           </div>
-          {zoom != null && <Zoom start={zoom} onClose={() => setZoom(null)} items={items.map((it) => ({ ...it, alt: `${p.name}, ${mName} : ${KIND[it.kind]}` }))} />}
+          {zoom != null && <Zoom start={zoom} onClose={() => setZoom(null)} items={items.map((it) => ({ ...it, alt: `${titre} : ${kind[it.kind]}` }))} />}
           {items.length > 1 && <div className="curseur" aria-hidden="true"><i style={{ transform: `translateX(${(slide / items.length) * 100}%) scaleX(${1 / items.length})` }} /></div>}
           <div className={`vue3d ${loading3d ? "charge" : ""}`} ref={box3d} hidden={view !== "3d"}>{loading3d && <div className="v3d-loading" role="status">Chargement de la 3D…</div>}</div>
           </div>
@@ -174,9 +177,9 @@ function Product({ p }) {
             {priceNote && <p className="t-small muted num">{priceNote}</p>}
           </div>
 
-          <div className="option">
-            <div className="option-tete"><span>Motif : <strong>{mName}</strong></span></div>
-            <div className="swatches" role="radiogroup" aria-label="Motif imprimé">
+          {!unique && <div className="option">
+            <div className="option-tete"><span>{teinte ? "Finition" : "Motif"} : <strong>{mName}</strong></span></div>
+            <div className="swatches" role="radiogroup" aria-label={teinte ? "Finition du verre" : "Motif imprimé"}>
               {productMotifs(p).map((x) => <button key={x.id} type="button" className="swatch" role="radio" aria-checked={m === x.id} aria-label={x.name} title={x.name} style={styleOf(swatchStyle(x))} onClick={() => setM(x.id)} />)}
               {allowPerso && <button type="button" className="swatch swatch-perso" role="radio" aria-checked={m === "perso"} aria-label="Votre image" title="Votre image" onClick={() => { if (m === "perso" && !perso) pickFile().then(takeImage); else setM("perso"); }}><Icon name="image" /></button>}
             </div>
@@ -196,14 +199,14 @@ function Product({ p }) {
                 )}
               </div>
             )}
-          </div>
+          </div>}
 
           <div className="option">
             <div className="option-tete"><span>Taille : <strong>{sizeName}</strong></span>{allowCustom && <Link className="t-small" to="/conseils">Bien mesurer</Link>}</div>
-            <div className="tailles" role="radiogroup" aria-label="Taille">
+            {!uneTaille && <div className="tailles" role="radiogroup" aria-label="Taille">
               {p.sizes.map((x) => <button key={x.id} type="button" className="chip" role="radio" aria-checked={size === x.id} onClick={() => setSize(x.id)}>{x.label}</button>)}
               {allowCustom && <button type="button" className="chip" role="radio" aria-checked={size === "sur-mesure"} onClick={() => setSize("sur-mesure")}><Icon name="ruler" />Sur mesure</button>}
-            </div>
+            </div>}
             {size === "sur-mesure" && (
               <div style={{ display: "grid", gap: 8 }}>
                 <div className="mesures">
@@ -241,7 +244,7 @@ function Product({ p }) {
       )}
 
       <div className={`barre-achat ${barOn ? "" : "off"}`} aria-hidden={!barOn}>
-        <div className="infos"><strong className="num">{priceMain}</strong><small>{mName}, {sizeName}</small></div>
+        <div className="infos"><strong className="num">{priceMain}</strong><small>{choix}</small></div>
         <button className="btn btn-primary" type="button" onClick={add}>Ajouter au panier</button>
       </div>
     </div>

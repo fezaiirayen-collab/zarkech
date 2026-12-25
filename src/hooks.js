@@ -1,6 +1,7 @@
 // Outils React partagés.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cart, favorites } from "./lib/store.js";
+import { compteActif } from "./lib/compte.js";
 
 function eventStore(name, read) {
   let cache = read();
@@ -16,6 +17,8 @@ function eventStore(name, read) {
 export const useCart = eventStore("zk:cart", () => cart());
 const useFavSet = eventStore("zk:fav", () => favorites());
 export const useFavorites = () => useFavSet();
+/** Compte connecté sur cet appareil, ou null */
+export const useCompte = eventStore("zk:compte", () => compteActif());
 
 /** Installation de l'application (Android : invite du navigateur ; iPhone : instructions) */
 let deferred = null;

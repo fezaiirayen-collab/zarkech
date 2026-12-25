@@ -37,7 +37,7 @@ if (only.includes("icones")) {
 }
 if (only.includes("partage")) {
   // image affichée quand un lien du site est partagé (WhatsApp, Facebook…)
-  const photo = img("accueil/zellige--lagon.webp");
+  const photo = img("une/zellige--lagon.webp");
   await shot(1200, 630, `<div style="display:flex;width:1200px;height:630px;background:#fff"><div style="width:700px;height:630px;background:url(${photo}) center 40%/cover"></div><div style="flex:1;display:grid;place-items:center;padding:56px"><img src="${svg("logo.svg")}" style="height:410px"></div></div>`, "partage.jpg", "jpeg");
 }
 await browser.close();

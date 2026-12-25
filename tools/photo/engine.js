@@ -45,14 +45,11 @@ async function sync() {
   gl.deleteSync(s);
 }
 
+/** Un envoi par carreau, attendu avant le suivant : Windows réinitialise la carte graphique (photo vide) quand un envoi dépasse 2 secondes */
 async function accumulate(samples, tiles, keep = false) {
   tracer.tiles.set(tiles, tiles);
   if (!keep) tracer.reset();
-  let k = 0;
-  while (tracer.samples < samples) {
-    tracer.renderSample();
-    if (++k % (tiles * tiles) === 0) await sync();
-  }
+  while (tracer.samples < samples) { tracer.renderSample(); await sync(); }
 }
 
 // ---------- Décalage optique : la caméra reste à l'horizontale, les verticales restent droites ----------
@@ -281,8 +278,8 @@ const WHITE = 0.85; // blanc du verre pendant le calcul de la lumière
  * glass : [{ key, meshes }] — verres imprimés dont le motif pourra changer ensuite.
  * plate : objet à retirer pour une seconde prise « à vide » ; le fond devient uniforme et ne garde que les ombres (vues studio).
  */
-export async function expose({ scene, camera, w: W, h: H, scale = 0.5, spp = 120, sppGlass = 40, tiles = 2, glass = [], denoiser = {}, rake = [-3, 2.2, 2], plate = null }) {
-  const t0 = performance.now(), w = Math.round(W * scale), h = Math.round(H * scale);
+export async function expose({ scene, camera, w: W, h: H, scale = 0.5, spp = 120, sppGlass = 40, glass = [], denoiser = {}, rake = [-3, 2.2, 2], plate = null }) {
+  const t0 = performance.now(), w = Math.round(W * scale), h = Math.round(H * scale), tiles = Math.ceil(Math.sqrt((w * h) / 33000)); // carreaux d'environ 180 × 180 px
   renderer.setSize(w, h, false);
   const flat = [];
   for (const g of glass) for (const m of g.meshes) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (x.name === "verre-imprime" && !flat.some((f) => f.mat === x)) flat.push({ key: g.key, mat: x, map: x.map });

@@ -393,6 +393,7 @@ export function buildRoom(product, size, model) {
   const W = (size.w || 0) / 100, H = (size.h || 0) / 100;
   switch (type) {
     case "table-rect":
+    case "table-verre":
     case "table-round":
       bounds = salon(g, mats);
       holder.position.set(0, 0, -1.65);
@@ -421,6 +422,7 @@ export function buildRoom(product, size, model) {
       break;
     }
     case "wall-panel":
+    case "wall-frame":
     case "wall-triptych": {
       bounds = salon(g, mats, { wallArt: true });
       woodTable(g, 0, -1.65, 1.1, 0.6, 0.4, mats);

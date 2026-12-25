@@ -2,6 +2,7 @@
 // Le verre imprimé utilise le matériau nommé « verre-imprime » : le site le retrouve par ce nom
 // pour appliquer l'image d'un client.
 import * as THREE from "three";
+import { FRAME } from "./print.js";
 
 const M = (cm) => cm / 100;
 
@@ -248,6 +249,22 @@ function wallPanel(g, s, t, mats) {
   standoffs(g, W, H, mats);
 }
 
+/** Tableau encadré : cadre doré fin, image au verso du verre, surface légèrement mate. Le fichier du site vient de tools/cadre.mjs ; cette forme simple sert aux tailles ajoutées dans l'administration. */
+function wallFrame(g, s, mats) {
+  const W = M(s.w), H = M(s.h), b = FRAME, r = 0.0015, w = W - 2 * b, h = H - 2 * b;
+  const rect = (T, a, c) => { const q = new T(); q.moveTo(-a / 2, -c / 2); q.lineTo(a / 2, -c / 2); q.lineTo(a / 2, c / 2); q.lineTo(-a / 2, c / 2); q.closePath(); return q; };
+  const outline = rect(THREE.Shape, W - 2 * r, H - 2 * r);
+  outline.holes.push(rect(THREE.Path, w + 2 * r, h + 2 * r));
+  const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: 0.028 - 2 * r, bevelThickness: r, bevelSize: r, bevelSegments: 4 }), mats.metal);
+  frame.position.z = r;
+  Object.assign(mats.print, { roughness: 0.32, clearcoat: 0, specularIntensity: 0.36 });
+  const print = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.print);
+  print.name = "verre"; print.position.z = 0.0187;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(Math.PI), new THREE.MeshStandardMaterial({ name: "dos", color: 0x262423, roughness: 0.93 }));
+  back.position.z = 0.005;
+  g.add(frame, print, back);
+}
+
 function wallTriptych(g, s, t, mats, gapCm) {
   const W = M(s.w), H = M(s.h), G = M(gapCm || 4);
   const total = 3 * W + 2 * G;
@@ -392,6 +409,7 @@ export function buildModel(product, size, texture) {
     case "door-hinged": doorHinged(g, size, t, mats); break;
     case "door-barn": doorBarn(g, size, t, mats); break;
     case "wall-panel": wallPanel(g, size, t, mats); break;
+    case "wall-frame": wallFrame(g, size, mats); break;
     case "wall-triptych": wallTriptych(g, size, t, mats, product.model.gap); break;
     case "chessboard": chessboard(g, size, t, mats, !!product.model.pieces); break;
     default: wallPanel(g, size, t, mats);

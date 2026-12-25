@@ -86,6 +86,12 @@ export const products = () => state.catalogue.products.filter((p) => p.visible !
 export const product = (id) => state.catalogue.products.find((p) => p.id === id && p.visible !== false);
 export const motif = (id) => state.catalogue.motifs.find((m) => m.id === id);
 export const productMotifs = (p) => p.motifs.map(motif).filter(Boolean);
+/** Motifs que l'on peut choisir sur le site : sans les images vendues avec un seul produit (« unique » dans le catalogue) */
+export const motifsAuChoix = () => state.catalogue.motifs.filter((m) => !m.unique);
+/** Vrai pour un produit vendu avec sa seule image, comme un tableau encadré : aucun motif à choisir */
+export const imageUnique = (p) => p.motifs.length === 1 && !!motif(p.motifs[0])?.unique;
+/** Vrai pour un produit en verre teinté et transparent : on choisit une finition du verre, pas un motif imprimé en couleurs opaques */
+export const verreTeinte = (p) => p.model.type === "table-verre";
 export const sizeOf = (p, id) => p.sizes.find((s) => s.id === id) || p.sizes.find((s) => s.id === p.defaultSize) || p.sizes[0];
 export const currency = () => state.catalogue.currency || "DT";
 

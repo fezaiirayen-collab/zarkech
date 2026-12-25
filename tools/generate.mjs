@@ -24,10 +24,11 @@ const HERO_PRINTS = ["zellige", "marbre-noir", "lagon", "sidi-bou", "sahara", "m
 const force = !!args.force;
 
 const catalogue = JSON.parse(fs.readFileSync(path.join(SITE, "data/catalogue.json"), "utf8"));
-let products = catalogue.products;
+let products = catalogue.products.filter((p) => p.model.type !== "table-verre"); // verre teinté : tools/blender
 if (args.product) products = products.filter((p) => String(args.product).split(",").includes(p.id));
 const motifFilter = args.motif ? String(args.motif).split(",") : null;
-const motifsOf = (p) => (args.default ? [p.defaultMotif] : p.motifs);
+const dessines = catalogue.motifs.filter((m) => !m.type && !m.unique).map((m) => m.id); // les images et les couleurs unies n'ont pas de dessin ; tableaux encadrés : tools/cadre.mjs
+const motifsOf = (p) => (args.default ? [p.defaultMotif] : p.motifs).filter((m) => dessines.includes(m));
 const exists = (rel) => fs.existsSync(path.join(SITE, rel));
 
 const PORT = 8765 + Math.floor(Math.random() * 200);
@@ -58,8 +59,7 @@ const tick = (label) => console.log(`${((Date.now() - started) / 1000).toFixed(0
 
 try {
   if (only.includes("swatches")) {
-    const ids = new Set([...catalogue.motifs.filter((m) => !m.type).map((m) => m.id), ...products.flatMap((p) => p.motifs)]);
-    for (const m of ids) {
+    for (const m of dessines) {
       if (motifFilter && !motifFilter.includes(m)) continue;
       if (!force && exists(`assets/motifs/${m}.webp`)) continue;
       await page.evaluate((id) => window.zk.swatch(id), m);

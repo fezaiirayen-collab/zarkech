@@ -3,13 +3,13 @@ import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard.jsx";
 import { Icon, Sheet, styleOf } from "../components/ui.jsx";
-import { products, categories, category, motif, minPrice, swatchStyle, data } from "../lib/data.js";
+import { products, categories, category, motif, motifsAuChoix, minPrice, swatchStyle } from "../lib/data.js";
 import { norm } from "../lib/ui.js";
 
 export default function Shop() {
   const [params, setParams] = useSearchParams(), [open, setOpen] = useState(false);
   const get = (k) => params.get(k) || "", cat = get("cat"), fam = get("famille"), mot = get("motif"), q = get("q"), sort = get("tri");
-  const c = category(cat), motifs = data().catalogue.motifs, all = products(), close = useCallback(() => setOpen(false), []);
+  const c = category(cat), motifs = motifsAuChoix(), all = products(), close = useCallback(() => setOpen(false), []);
   const families = [...new Set(motifs.filter((m) => all.some((p) => p.motifs.includes(m.id))).map((m) => m.family))];
   const hasPrices = all.some((p) => minPrice(p) != null);
   const set = (changes) => { const n = new URLSearchParams(params); for (const [k, v] of Object.entries(changes)) v ? n.set(k, v) : n.delete(k); setParams(n, { replace: true, preventScrollReset: true }); };

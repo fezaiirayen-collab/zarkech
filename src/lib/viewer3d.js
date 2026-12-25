@@ -2,6 +2,7 @@
 // Android : Scene Viewer (appli Google) d'abord — WebXR se fermait aussitôt sur le téléphone du client.
 import { icon, esc, html, toast } from "./ui.js";
 import { canvasBlobUrl } from "./perso.js";
+import { vraiVerre } from "./verre.js";
 
 const MV_SRC = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js";
 let mvLoading = null;
@@ -36,7 +37,7 @@ export async function createViewer(container, alt) {
     "camera-controls": "", "touch-action": "pan-y", "shadow-intensity": "1", "shadow-softness": "0.9",
     "interaction-prompt": "none", ar: "", "ar-scale": "fixed", loading: "eager", alt,
     "min-camera-orbit": "auto 0deg auto", "max-camera-orbit": "auto 95deg auto", "min-field-of-view": "24deg",
-    // le produit tourne lentement sur lui-même, s'arrête quand on le touche et repart 1,5 s après (comme ikea-vr)
+    // le produit tourne lentement sur lui-même, s'arrête quand on le touche et repart 1,5 s après
     ...(matchMedia("(prefers-reduced-motion: reduce)").matches ? {} : { "auto-rotate": "", "auto-rotate-delay": "1500", "rotation-per-second": "18deg" }),
   };
   for (const [k, v] of Object.entries(attrs)) mv.setAttribute(k, v);
@@ -56,8 +57,32 @@ export async function createViewer(container, alt) {
   loin.addEventListener("click", () => { mv.zoom(-4); bouge(); });
   centre.addEventListener("click", recentrer);
 
+  // Verre teinté : model-viewer ne montre que la transparence simple du fichier. On pose le vrai verre dans sa scène, sur un fond opaque.
+  // S'il change un jour, la table reste visible en transparence simple.
+  let vitres = null, teinte = false;
+  const verre = (actif) => {
+    const cle = Object.getOwnPropertySymbols(mv).find((s) => s.description === "scene"), sc = cle && mv[cle];
+    vitres?.remettre(); vitres = null;
+    if (!sc?.setBackground || !sc.renderShadow || !sc.queueRender) return;
+    if (!sc.zarkesh) {
+      const fond = sc.setBackground, ombre = sc.renderShadow;
+      sc.zarkesh = true;
+      sc.setBackground = (ciel) => { fond.call(sc, ciel); if (vitres) sc.background = vitres.fond; };
+      sc.renderShadow = (r) => { const f = sc.background; if (vitres) sc.background = null; ombre.call(sc, r); sc.background = f; }; // l'ombre se calcule sans fond
+    }
+    if (actif) {
+      let Couleur = null;
+      sc.traverse((o) => { Couleur ||= o.isMesh && o.material?.color?.constructor; });
+      const v = vraiVerre(sc);
+      if (v.nombre && Couleur) vitres = { ...v, fond: new Couleur("#eef1f1") };
+    }
+    sc.background = vitres ? vitres.fond : null;
+    sc.queueShadowRender?.(); sc.queueRender();
+  };
+
   let arAsked = 0;
   mv.addEventListener("ar-status", (e) => {
+    if (teinte && ["not-presenting", "failed"].includes(e.detail.status)) verre(true);
     if (e.detail.status === "failed" && Date.now() - arAsked < 60000) {
       arAsked = 0;
       toast("La réalité augmentée n'a pas pu démarrer. Sur Android, installez « Google Play Services for AR » ; sur iPhone, ouvrez la page dans Safari.");
@@ -66,10 +91,11 @@ export async function createViewer(container, alt) {
 
   return {
     el: mv,
-    async set({ src, poster, placement, orbit, taille, plat, arModes }) {
-      // plateau horizontal : une lumière sans plafond éclatant, sinon son reflet blanc cache le motif
-      mv.setAttribute("environment-image", plat ? "legacy" : "neutral");
-      mv.setAttribute("exposure", plat ? "0.95" : "1.05");
+    async set({ src, poster, placement, orbit, taille, plat, teinte: t = false, reflets = "", arModes }) {
+      // plateau horizontal : une lumière sans plafond éclatant, sinon son reflet blanc cache le motif ; le verre teinté reflète sa pièce
+      mv.setAttribute("environment-image", reflets || (plat ? "legacy" : "neutral"));
+      mv.setAttribute("exposure", reflets ? "1" : plat ? "0.95" : "1.05");
+      mv.setAttribute("shadow-intensity", t ? "1.4" : "1"); mv.setAttribute("shadow-softness", t ? "1" : "0.9");
       if (poster) mv.setAttribute("poster", poster);
       mv.setAttribute("ar-placement", placement || "floor");
       mv.setAttribute("ar-modes", arModes || "scene-viewer webxr quick-look");
@@ -78,6 +104,8 @@ export async function createViewer(container, alt) {
       if (mv.getAttribute("src") !== src) {
         mv.setAttribute("src", src);
         await once(mv, "load", "error");
+        teinte = t;
+        verre(t);
       }
       if (garde) { mv.cameraOrbit = `${garde.o.theta}rad ${garde.o.phi}rad ${garde.o.radius}m`; mv.fieldOfView = `${garde.f}deg`; } else {
         recentrer();
@@ -96,7 +124,11 @@ export async function createViewer(container, alt) {
       for (const m of mv.model.materials) if (m.name === "verre-imprime") m.pbrMetallicRoughness.baseColorTexture.setTexture(tex);
     },
     get canAR() { return !!mv.canActivateAR; },
-    activateAR() { arAsked = Date.now(); return mv.activateAR(); },
+    async activateAR() {
+      arAsked = Date.now();
+      if (teinte) verre(false); // la caméra filme la pièce et l'iPhone copie le modèle : tous deux demandent les matières du fichier
+      try { await mv.activateAR(); } finally { if (teinte && !["session-started", "object-placed"].includes(mv.getAttribute("ar-status"))) verre(true); }
+    },
   };
 }
 

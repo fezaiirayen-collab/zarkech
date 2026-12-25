@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import Reprint from "../components/Reprint.jsx";
 import { Icon, styleOf } from "../components/ui.jsx";
-import { product, motif, sizeOf, priceOf, formatPrice, cardImage, swatchStyle, motifImage, productUrl } from "../lib/data.js";
+import { product, motif, verreTeinte, sizeOf, priceOf, formatPrice, cardImage, swatchStyle, motifImage, productUrl } from "../lib/data.js";
 import { DUOS, pieces, piece, pieceImage, spot, focus } from "../lib/pieces.js";
 import NotFound from "./NotFound.jsx";
 
@@ -38,7 +38,7 @@ export function Piece() {
 }
 
 function Room({ r }) {
-  const duos = useMemo(() => DUOS.filter((d) => d.every(motif)), []), lead = r.lead && product(r.lead);
+  const duos = useMemo(() => DUOS.filter((d) => d.every(motif)), []), lead = r.lead && product(r.lead), teinte = !!lead && verreTeinte(lead);
   const options = r.duo ? duos.map((d) => ({ key: d.join("--"), value: d, name: d.map((m) => motif(m).name).join(" et ") })) : lead.motifs.filter(motif).map((m) => ({ key: m, value: m, name: motif(m).name }));
   const demande = useSearchParams()[0].get("motif"); // motif choisi sur la page d'où l'on vient
   const [k, setK] = useState(options.some((o) => o.key === demande) ? demande : r.duo ? options[0].key : lead.defaultMotif), [open, setOpen] = useState(null);
@@ -63,8 +63,8 @@ function Room({ r }) {
         <div className="piece-texte">
           <header style={{ display: "grid", gap: 8 }}><h1 className="t-h1">{r.title}</h1><p className="muted">{r.text}</p></header>
           <div className="option">
-            <div className="option-tete"><span>{r.duo ? "Duo" : "Motif"} : <strong>{cur.name}</strong></span></div>
-            <div className="swatches" role="radiogroup" aria-label={r.duo ? "Duo de motifs" : "Motif du verre"} onKeyDown={keys}>
+            <div className="option-tete"><span>{r.duo ? "Duo" : teinte ? "Finition" : "Motif"} : <strong>{cur.name}</strong></span></div>
+            <div className="swatches" role="radiogroup" aria-label={r.duo ? "Duo de motifs" : teinte ? "Finition du verre" : "Motif du verre"} onKeyDown={keys}>
               {options.map((o) => r.duo
                 ? <button key={o.key} type="button" className="swatch" role="radio" aria-checked={o === cur} tabIndex={o === cur ? 0 : -1} aria-label={o.name} style={{ backgroundImage: `url(${motifImage(motif(o.value[0]))})` }} onClick={() => setK(o.key)}><i style={{ position: "absolute", inset: "0 0 0 50%", borderLeft: "2px solid #fff", background: `url(${motifImage(motif(o.value[1]))}) center / cover` }} /></button>
                 : <button key={o.key} type="button" className="swatch" role="radio" aria-checked={o === cur} tabIndex={o === cur ? 0 : -1} aria-label={o.name} style={styleOf(swatchStyle(motif(o.value)))} onClick={() => setK(o.key)} />)}

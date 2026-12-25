@@ -96,6 +96,7 @@ const SALONS = {
   chaux: { wall: "#f2ede4", floor: () => [D.terracotta(), 1.1], fabric: () => boucle(), cushions: ["#b4633f", "#efe6d6", "#35566b"], rug: rugStripes },
   rouille: { wall: "#e8e2d4", floor: () => [D.limestone(), 1.8], fabric: () => linen("#a9613f", "rouille", { strength: 6 }), cushions: ["#e9dfcd", "#d9a35c", "#e9dfcd"], rug: () => rugPlain("creme", "#e8dfcf", "#b98a5e") },
   olive: { wall: "#f3efe8", floor: () => [D.planks("#c4a078"), 2], fabric: () => linen("#7f8464", "olive", { strength: 6 }), cushions: ["#e8dcc6", "#c07a4a", "#e8dcc6"], rug: () => rugPlain("ecru", "#e6ddcc", "#7f8464") },
+  ivoire: { wall: "#efe8dc", floor: () => [D.planks("#b98f63"), 2], fabric: () => boucle("#ece5d8"), cushions: ["#2b2826", "#efe6d6", "#b98a3e"], rug: () => rugPlain("ecru", "#e6ddcc", "#b98a5e") },
   sable: { wall: "#e9dcc6", floor: () => [D.planks("#b98f63"), 2], fabric: () => boucle("#ece5d8"), cushions: ["#4f7a80", "#efe6d6", "#c98f5e"], rug: rugStripes },
 };
 /**

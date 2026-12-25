@@ -75,6 +75,7 @@ const saveOrders = () => localStorage.setItem(ORDERS_KEY, JSON.stringify(S.order
 // ---------- Outils ----------
 const TYPES = {
   "table-rect": { label: "Table rectangulaire", dims: ["w", "d", "h"], placement: "floor", room: "salon", finish: "noir", thickness: 10 },
+  "table-verre": { label: "Table en verre teinté", dims: ["w", "d", "h"], placement: "floor", room: "salon", finish: "verre", thickness: 10 },
   "table-dining": { label: "Table à manger", dims: ["w", "d", "h"], placement: "floor", room: "sejour", finish: "noir", thickness: 12 },
   "table-round": { label: "Table ronde", dims: ["w", "h"], placement: "floor", room: "salon", finish: "laiton", thickness: 10 },
   "shower-fixed": { label: "Paroi de douche fixe", dims: ["w", "h"], placement: "floor", room: "bain", finish: "chrome", thickness: 8 },
@@ -82,13 +83,18 @@ const TYPES = {
   "door-hinged": { label: "Porte battante", dims: ["w", "h"], placement: "floor", room: "entree", finish: "chrome", thickness: 8 },
   "door-barn": { label: "Porte coulissante en applique", dims: ["w", "h"], placement: "floor", room: "entree", finish: "noir", thickness: 10 },
   "wall-panel": { label: "Tableau mural", dims: ["w", "h"], placement: "wall", room: "salon", finish: "chrome", thickness: 5 },
+  "wall-frame": { label: "Tableau encadré", dims: ["w", "h"], placement: "wall", room: "salon", finish: "laiton", thickness: 4 },
   "wall-triptych": { label: "Triptyque (3 panneaux)", dims: ["w", "h"], placement: "wall", room: "salon", finish: "chrome", thickness: 5 },
   chessboard: { label: "Échiquier", dims: ["w"], placement: "floor", room: "salon", finish: "chrome", thickness: 8 },
 };
+// verre teinté : trois finitions préparées dans Blender (tools/blender), pas de motif imprimé en couleurs opaques
+const verreTeinte = (p) => p.model.type === "table-verre";
+const motifsPossibles = (p) => S.cat.motifs.filter((m) => (verreTeinte(p) ? m.family === "Verre teinté" : !m.unique));
 const DIM_LABEL = { w: "Largeur", d: "Profondeur", h: "Hauteur" };
 const slug = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "produit";
 const fileUrl = (p) => (p ? S.fileUrls.get(p) || url(p) : "");
 const motifById = (id) => S.cat.motifs.find((m) => m.id === id);
+const imageUnique = (p) => p.motifs.length === 1 && !!motifById(p.motifs[0])?.unique; // tableau vendu avec sa seule image
 const productById = (id) => S.cat.products.find((p) => p.id === id);
 const priceFmt = (n) => (n == null ? "—" : `${new Intl.NumberFormat("fr-FR").format(n)} ${S.cat.currency || "DT"}`);
 function swatch(m) {
@@ -108,14 +114,14 @@ function thumb(p) {
 function sizeId(type, s) {
   if (type === "table-round") return `d${s.w}`;
   if (type === "chessboard") return `${s.w}x${s.w}`;
-  if (type === "table-rect" || type === "table-dining") return `${s.w}x${s.d}`;
+  if (type === "table-rect" || type === "table-verre" || type === "table-dining") return `${s.w}x${s.d}`;
   return `${s.w}x${s.h}`;
 }
 function sizeLabel(type, s) {
   if (type === "table-round") return `Ø ${s.w} cm`;
   if (type === "chessboard") return `${s.w} × ${s.w} cm`;
   if (type === "wall-triptych") return `3 × ${s.w} × ${s.h} cm`;
-  if (type === "table-rect" || type === "table-dining") return `${s.w} × ${s.d} cm`;
+  if (type === "table-rect" || type === "table-verre" || type === "table-dining") return `${s.w} × ${s.d} cm`;
   return `${s.w} × ${s.h} cm`;
 }
 // Ce qui manque encore comme fichiers générés (3D pour la réalité augmentée, images)
@@ -234,7 +240,7 @@ function viewDashboard(main) {
     <div class="admin-head"><div><h1>Tableau de bord</h1><p class="help">Cette page n'a pas encore de base de données : ce que vous modifiez reste dans ce navigateur jusqu'à la publication des fichiers.</p></div></div>
     <div class="kpis">
       <div class="kpi"><strong>${S.cat.products.length - hidden.length}</strong><span>produits en ligne${hidden.length ? ` · ${hidden.length} masqué${hidden.length > 1 ? "s" : ""}` : ""}</span></div>
-      <div class="kpi"><strong>${S.cat.motifs.length}</strong><span>motifs</span></div>
+      <div class="kpi"><strong>${S.cat.motifs.filter((m) => !m.unique).length}</strong><span>motifs</span></div>
       <div class="kpi"><strong>${noPrice.length}</strong><span>produits sans prix</span></div>
       <div class="kpi"><strong>${open.length}</strong><span>commandes en cours</span></div>
     </div>
@@ -262,7 +268,7 @@ function viewProducts(main) {
           <td><a href="#produit/${p.id}"><strong>${esc(p.name)}</strong></a><br><span class="hint">${p.sizes.length} taille${p.sizes.length > 1 ? "s" : ""}${p.featured ? " · en avant" : ""}</span></td>
           <td>${esc(cats[p.category] || p.category)}</td>
           <td class="num">${prices.length ? (prices.length === p.sizes.length ? "" : "partiel · ") + `${priceFmt(Math.min(...prices))}${prices.length > 1 ? ` à ${priceFmt(Math.max(...prices))}` : ""}` : '<span class="tag off">à saisir</span>'}</td>
-          <td>${p.motifs.length}</td>
+          <td>${imageUnique(p) ? "image unique" : p.motifs.length}</td>
           <td><span class="tag ${p.visible === false ? "off" : "on"}">${p.visible === false ? "masqué" : "oui"}</span></td>
           <td><a class="btn btn-secondary btn-sm" href="#produit/${p.id}">${icon("edit")}Modifier</a></td>
         </tr>`;
@@ -274,7 +280,7 @@ function newProduct() {
   const t = "wall-panel", def = TYPES[t];
   let base = "nouveau-produit", id = base, k = 2;
   while (productById(id)) id = `${base}-${k++}`;
-  const motifs = S.cat.motifs.filter((m) => !m.id.startsWith("echecs-")).slice(0, 4).map((m) => m.id);
+  const motifs = S.cat.motifs.filter((m) => !m.unique && !m.id.startsWith("echecs-")).slice(0, 4).map((m) => m.id);
   const s = { w: 60, h: 40, price: null };
   S.cat.products.push({
     id, category: S.cat.categories[0]?.id || "", name: "Nouveau produit", short: "", description: "",
@@ -342,20 +348,23 @@ function viewProduct(id) {
       </div>
     </section>
 
-    <section class="panel"><h2>Motifs proposés</h2>
-      <div class="motif-pick">${S.cat.motifs.map((m) => `<label><input type="checkbox" data-motif="${m.id}" ${p.motifs.includes(m.id) ? "checked" : ""}><span class="swatch" style="${swatch(m)}"></span><span>${esc(m.name)}${p.defaultMotif === m.id ? "<br><strong>par défaut</strong>" : ""}</span></label>`).join("")}</div>
-      <div class="field" style="max-width:360px"><label for="f-defm">Motif affiché par défaut</label><select class="select" id="f-defm" data-k="defaultMotif">${p.motifs.map((m) => `<option value="${m}" ${m === p.defaultMotif ? "selected" : ""}>${esc(motifById(m)?.name || m)}</option>`).join("")}</select></div>
-      ${field("Le client peut imprimer sa propre image", "customImage", p, { type: "checkbox" })}
-    </section>
+    ${imageUnique(p) ? `<section class="panel"><h2>Image</h2>
+      <div class="motif-pick"><span style="display:flex;align-items:center;gap:8px"><span class="swatch" style="${swatch(motifById(p.motifs[0]))}"></span>${esc(motifById(p.motifs[0]).name)}</span></div>
+      <p class="help">Ce tableau est vendu avec cette seule image : le site ne propose pas d'autre motif.</p>
+    </section>` : `<section class="panel"><h2>${verreTeinte(p) ? "Finitions du verre" : "Motifs proposés"}</h2>
+      <div class="motif-pick">${motifsPossibles(p).map((m) => `<label><input type="checkbox" data-motif="${m.id}" ${p.motifs.includes(m.id) ? "checked" : ""}><span class="swatch" style="${swatch(m)}"></span><span>${esc(m.name)}${p.defaultMotif === m.id ? "<br><strong>par défaut</strong>" : ""}</span></label>`).join("")}</div>
+      <div class="field" style="max-width:360px"><label for="f-defm">${verreTeinte(p) ? "Finition affichée" : "Motif affiché"} par défaut</label><select class="select" id="f-defm" data-k="defaultMotif">${p.motifs.map((m) => `<option value="${m}" ${m === p.defaultMotif ? "selected" : ""}>${esc(motifById(m)?.name || m)}</option>`).join("")}</select></div>
+      ${verreTeinte(p) ? "" : field("Le client peut imprimer sa propre image", "customImage", p, { type: "checkbox" })}
+    </section>`}
 
     <section class="panel"><h2>Modèle 3D et réalité augmentée</h2>
       <div class="grid-2">
         <div class="field"><label for="f-type">Forme</label><select class="select" id="f-type" data-k="model.type">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === p.model.type ? "selected" : ""}>${t.label}</option>`).join("")}</select></div>
         ${field("Épaisseur du verre (mm)", "model.thickness", p, { num: true })}
-        <div class="field"><label for="f-finish">Finition du métal</label><select class="select" id="f-finish" data-k="model.finish">${[["chrome", "Chrome"], ["noir", "Noir mat"], ["laiton", "Laiton"]].map(([k, l]) => `<option value="${k}" ${k === p.model.finish ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        ${verreTeinte(p) ? "" : `<div class="field"><label for="f-finish">Finition du métal</label><select class="select" id="f-finish" data-k="model.finish">${[["chrome", "Chrome"], ["noir", "Noir mat"], ["laiton", "Laiton"]].map(([k, l]) => `<option value="${k}" ${k === p.model.finish ? "selected" : ""}>${l}</option>`).join("")}</select></div>`}
         ${p.model.type === "chessboard" ? field("Avec les 32 pièces en verre", "model.pieces", p, { type: "checkbox" }) : ""}
       </div>
-      ${miss.models.length || miss.images.length ? `<div class="alert">${icon("info")}<span>Fichiers à générer pour ${miss.models.length ? `${miss.models.length} combinaison${miss.models.length > 1 ? "s" : ""} taille × motif (réalité augmentée sur Android)` : ""}${miss.models.length && miss.images.length ? " et " : ""}${miss.images.length ? `les images de ${miss.images.length} motif${miss.images.length > 1 ? "s" : ""}` : ""}. En attendant, la 3D est fabriquée directement dans le navigateur. <a href="#publier">Comment faire</a></span></div>` : `<div class="alert ok">${icon("check")}<span>Tous les fichiers 3D et images sont générés.</span></div>`}
+      ${miss.models.length || miss.images.length ? `<div class="alert">${icon("info")}<span>Fichiers à générer pour ${miss.models.length ? `${miss.models.length} combinaison${miss.models.length > 1 ? "s" : ""} taille × motif (réalité augmentée sur Android)` : ""}${miss.models.length && miss.images.length ? " et " : ""}${miss.images.length ? `les images de ${miss.images.length} motif${miss.images.length > 1 ? "s" : ""}` : ""}. ${verreTeinte(p) ? "En attendant, la 3D montre la taille déjà publiée." : "En attendant, la 3D est fabriquée directement dans le navigateur."} <a href="#publier">Comment faire</a></span></div>` : `<div class="alert ok">${icon("check")}<span>Tous les fichiers 3D et images sont générés.</span></div>`}
     </section>
 
     <section class="panel"><div class="panel-head"><h2>Caractéristiques</h2><button class="btn btn-secondary btn-sm" type="button" data-act="add-spec">${icon("plus")}Ajouter une ligne</button></div>
@@ -444,7 +453,7 @@ function viewMotifs(main) {
   main.innerHTML = `
     <div class="admin-head"><div><h1>Motifs</h1><p class="help">Renommez les motifs, ou ajoutez une couleur unie ou une image à imprimer. Les nouveaux motifs se cochent ensuite dans chaque produit.</p></div>
       <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary" type="button" data-act="add-color">${icon("palette")}Couleur unie</button><button class="btn btn-primary" type="button" data-act="add-image-motif">${icon("image")}Image</button></span></div>
-    <div class="grid-3">${S.cat.motifs.map((m, i) => `
+    <div class="grid-3">${S.cat.motifs.map((m, i) => (m.unique ? "" : `
       <div class="motif-card">
         <div class="swatch-big" style="${swatch(m)}"></div>
         <input class="input" data-k="motifs.${i}.name" value="${esc(m.name)}" aria-label="Nom du motif">
@@ -452,7 +461,7 @@ function viewMotifs(main) {
         ${m.type === "color" ? `<input class="input" type="color" data-k="motifs.${i}.color" value="${esc(m.color)}" aria-label="Couleur">` : ""}
         <span class="hint">${used(m.id)} produit(s)${m.type ? " · ajouté ici" : ""}</span>
         ${m.type ? `<button class="btn btn-ghost btn-sm" type="button" data-act="del-motif" data-id="${m.id}">${icon("trash")}Supprimer</button>` : ""}
-      </div>`).join("")}</div>`;
+      </div>`)).join("")}</div>`;
 }
 
 // ---------- Commandes ----------
@@ -468,10 +477,10 @@ function parseOrder(text) {
     const start = line.match(/^\s*(\d+)\)\s+(.+)$/);
     if (start) { cur = { name: start[2].trim(), motif: "", size: "", qty: 1, price: "", pose: false }; items.push(cur); continue; }
     if (!cur) continue;
-    const kv = line.match(/^\s+(Motif|Taille|Quantité|Prix|Pose)\s*:\s*(.+)$/i);
+    const kv = line.match(/^\s+(Motif|Finition|Taille|Quantité|Prix|Pose)\s*:\s*(.+)$/i);
     if (kv) {
       const k = kv[1].toLowerCase(), v = kv[2].trim();
-      if (k === "motif") cur.motif = v; else if (k === "taille") cur.size = v; else if (k === "prix") cur.price = v;
+      if (k === "motif" || k === "finition") cur.motif = v; else if (k === "taille") cur.size = v; else if (k === "prix") cur.price = v;
       else if (k === "pose") cur.pose = /oui/i.test(v); else cur.qty = Number(v) || 1;
     } else if (line.trim() === "") cur = null;
   }
@@ -516,7 +525,7 @@ function viewOrder(code) {
       </section>
       <section class="panel"><h2>Articles</h2>
         <div class="table-wrap"><table class="data"><thead><tr><th>Produit</th><th>Motif</th><th>Taille</th><th class="num">Qté</th><th>Prix</th></tr></thead><tbody>
-          ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.pose ? '<br><span class="tag">pose</span>' : ""}</td><td>${esc(i.motif)}</td><td>${esc(i.size)}</td><td class="num">${i.qty}</td><td>${esc(i.price)}</td></tr>`).join("")}
+          ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.pose ? '<br><span class="tag">pose</span>' : ""}</td><td>${esc(i.motif || "—")}</td><td>${esc(i.size)}</td><td class="num">${i.qty}</td><td>${esc(i.price)}</td></tr>`).join("")}
         </tbody></table></div>
         <p><strong>Total :</strong> ${esc(o.total || "—")}</p>
       </section>
@@ -705,7 +714,7 @@ document.addEventListener("click", async (e) => {
     }
     case "export-orders": {
       const rows = [["Commande", "Date", "Statut", "Nom", "Téléphone", "Ville", "Adresse", "Réception", "Articles", "Total", "Notes"]];
-      for (const o of S.orders) rows.push([o.code, new Date(o.date).toLocaleDateString("fr-FR"), statusLabel(o.status), o.customer.name, o.customer.phone, o.customer.city, o.customer.address, o.reception, o.items.map((i) => `${i.qty} × ${i.name} (${i.motif}, ${i.size})`).join(" ; "), o.total, o.notes]);
+      for (const o of S.orders) rows.push([o.code, new Date(o.date).toLocaleDateString("fr-FR"), statusLabel(o.status), o.customer.name, o.customer.phone, o.customer.city, o.customer.address, o.reception, o.items.map((i) => `${i.qty} × ${i.name} (${[i.motif, i.size].filter(Boolean).join(", ")})`).join(" ; "), o.total, o.notes]);
       const csv = "﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
       download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `commandes-zarkesh-${new Date().toISOString().slice(0, 10)}.csv`); break;
     }

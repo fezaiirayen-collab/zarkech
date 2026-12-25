@@ -1,8 +1,8 @@
-// Carte produit : photo studio, nom, nombre de motifs, prix s'il est saisi. À la souris, la photo montre le produit dans une pièce.
+// Carte produit : photo studio, nom, nombre de motifs ou de finitions (la taille pour un tableau à image unique), prix s'il est saisi. À la souris, la photo montre le produit dans une pièce.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "./ui.jsx";
-import { cardImage, sceneImage, minPrice, priceLabel, productMotifs, productUrl } from "../lib/data.js";
+import { cardImage, sceneImage, imageUnique, verreTeinte, minPrice, priceLabel, productMotifs, productUrl, sizeOf } from "../lib/data.js";
 import { toggleFavorite } from "../lib/store.js";
 import { toast } from "../lib/ui.js";
 import { useFavorites } from "../hooks.js";
@@ -23,7 +23,7 @@ export default function ProductCard({ p, initialMotif, eager, sizes = SIZES, lev
       <button className="icon-btn coeur" type="button" aria-pressed={fav} aria-label={`${fav ? "Retirer des favoris" : "Ajouter aux favoris"} : ${p.name}`} onClick={() => toast(toggleFavorite(p.id) ? "Ajouté aux favoris" : "Retiré des favoris")}><Icon name="heart" /></button>
       <div className="corps">
         <H><Link to={to}>{p.name}</Link></H>
-        <p className="type num">{n} motif{n > 1 ? "s" : ""}</p>
+        <p className="type num">{imageUnique(p) ? sizeOf(p).label : `${n} ${verreTeinte(p) ? "finition" : "motif"}${n > 1 ? "s" : ""}`}</p>
         {minPrice(p) != null && <p className="prix num">{priceLabel(p)}</p>}
       </div>
     </article>

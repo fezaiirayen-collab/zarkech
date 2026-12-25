@@ -1,13 +1,14 @@
 // Panier et commande : récapitulatif complet envoyé sur WhatsApp, par e-mail ou vers un formulaire en ligne.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Icon, Stepper } from "../components/ui.jsx";
+import { Field, Icon, Stepper } from "../components/ui.jsx";
 import { product, categories, cardImage, service, settings, formatPrice, productUrl } from "../lib/data.js";
 import { cartKey, setQty, removeLine, clearCart, saveOrder, orders, toggleFavorite } from "../lib/store.js";
 import { totals, orderCode, orderText, whatsappLink, mailLink, postOrder, channels } from "../lib/order.js";
+import { compteActif, mettreAJour } from "../lib/compte.js";
 import { getImage } from "../lib/perso.js";
 import { toast } from "../lib/ui.js";
-import { useCart, useFavorites } from "../hooks.js";
+import { useCart, useCompte, useFavorites } from "../hooks.js";
 
 const CUSTOMER = "zk-customer";
 const readCustomer = () => { try { return JSON.parse(localStorage.getItem(CUSTOMER)) || {}; } catch { return {}; } };
@@ -15,7 +16,8 @@ const s = (n) => (n > 1 ? "s" : "");
 
 export default function Cart() {
   const lines = useCart().filter((l) => product(l.product)), favs = useFavorites();
-  const { det, known, sum, count } = totals(lines), ch = channels(), any = ch.whatsapp || ch.email || ch.endpoint;
+  const { det, known, sum, count } = totals(lines), ch = channels(), any = ch.whatsapp || ch.email || ch.endpoint, moi = useCompte();
+  const passees = orders().filter((o) => (o.compte || null) === (moi?.id || null));
   const [thumbs, setThumbs] = useState({}), [sent, setSent] = useState(null), [errors, setErrors] = useState({}), [busy, setBusy] = useState(false);
   const rec = [service("pickup") && { id: "pickup", ...service("pickup") }, service("delivery") && { id: "delivery", ...service("delivery") }].filter(Boolean), saved = useRef(readCustomer()).current;
   const [reception, setReception] = useState(saved.reception && rec.some((r) => r.id === saved.reception) ? saved.reception : rec[0]?.id || ""), delivery = reception === "delivery", form = useRef(null);
@@ -40,6 +42,8 @@ export default function Cart() {
     if (Object.keys(err).length) { form.current.querySelector(`[name="${Object.keys(err)[0]}"]`)?.focus(); return; }
     const r = rec.find((x) => x.id === reception), customer = { name: f.name.trim(), phone: f.phone.trim(), city: f.city.trim(), address: delivery ? (f.address || "").trim() : "", email: (f.email || "").trim(), message: (f.message || "").trim(), reception };
     try { localStorage.setItem(CUSTOMER, JSON.stringify({ ...customer, message: "" })); } catch { /* stockage bloqué */ }
+    // connecté : le compte garde les coordonnées de cette commande (l'adresse seulement en livraison)
+    if (compteActif()) try { mettreAJour({ name: customer.name, phone: customer.phone, city: customer.city, email: customer.email, reception, ...(delivery ? { address: customer.address } : {}) }); } catch { /* numéro pris par un autre compte : la commande part quand même */ }
     const code = orderCode(), text = orderText(code, lines, customer, r ? r.label : "à convenir");
     let again = null;
     if (channel === "endpoint") {
@@ -51,7 +55,7 @@ export default function Cart() {
       if (channel === "whatsapp") window.open(again, "_blank", "noopener"); else location.href = again;
     }
     const persos = (await Promise.all(lines.filter((l) => l.perso).map((l) => getImage(l.perso)))).filter(Boolean);
-    saveOrder({ code, date: Date.now(), channel: channel === "endpoint" ? "formulaire" : channel === "whatsapp" ? "WhatsApp" : "e-mail", items: det.map((d, i) => `${lines[i].qty} × ${d.p.name} (${d.m.name}, ${d.sizeLabel})`) });
+    saveOrder({ code, compte: compteActif()?.id || null, date: Date.now(), channel: channel === "endpoint" ? "formulaire" : channel === "whatsapp" ? "WhatsApp" : "e-mail", items: det.map((d, i) => `${lines[i].qty} × ${d.p.name} (${d.detail})`) });
     setSent({ code, channel, again, persos });
     window.scrollTo({ top: 0 });
   };
@@ -81,7 +85,7 @@ export default function Cart() {
             <Link className="btn btn-ink" to="/boutique">Voir les produits</Link>
             <div className="vide-liens">{categories().map((c) => <Link key={c.id} className="chip" to={`/boutique?cat=${c.id}`}>{c.short || c.name}</Link>)}</div>
           </div>
-          {orders().length > 0 && <section className="section" aria-labelledby="past-t"><h2 id="past-t" className="t-h2" style={{ marginBottom: 16 }}>Commandes préparées sur cet appareil</h2><ul className="liste-pieces">{orders().map((o) => <li key={o.code} style={{ padding: "16px 0" }}><strong>{o.code}</strong> <span className="muted t-small">{new Date(o.date).toLocaleDateString("fr-FR")}, {o.channel}</span><p className="t-small muted">{o.items.join(" · ")}</p></li>)}</ul></section>}
+          {passees.length > 0 && <section className="section" aria-labelledby="past-t"><h2 id="past-t" className="t-h2" style={{ marginBottom: 16 }}>Commandes préparées sur cet appareil</h2><ul className="liste-pieces">{passees.map((o) => <li key={o.code} style={{ padding: "16px 0" }}><strong>{o.code}</strong> <span className="muted t-small">{new Date(o.date).toLocaleDateString("fr-FR")}, {o.channel}</span><p className="t-small muted">{o.items.join(" · ")}</p></li>)}</ul></section>}
         </>
       ) : (
         <div className="panier">
@@ -94,7 +98,7 @@ export default function Cart() {
                     <Link to={to} tabIndex={-1} aria-hidden="true"><img src={img} alt="" width="148" height="148" loading="lazy" /></Link>
                     <div>
                       <h3><Link to={to}>{d.p.name}</Link></h3>
-                      <p className="t-small muted">{d.m.name}, {d.sizeLabel}{l.options?.pose ? ", pose demandée" : ""}</p>
+                      <p className="t-small muted">{d.detail}{l.options?.pose ? ", pose demandée" : ""}</p>
                       <p className="t-small num" style={{ marginTop: 4 }}>{d.unit == null ? (l.custom ? "Sur devis" : "Prix sur demande") : formatPrice(d.total)}{d.unit != null && l.qty > 1 && <span className="muted t-small" style={{ fontWeight: 400 }}> ({l.qty} × {formatPrice(d.unit)})</span>}</p>
                       <div className="rangee">
                         <Stepper value={l.qty} onChange={(v) => setQty(key, v)} label={`Quantité de ${d.p.name}`} />
@@ -120,6 +124,7 @@ export default function Cart() {
                 <div className="radio-cards">{rec.map((r) => <label key={r.id} className="radio-card"><input type="radio" name="reception" value={r.id} checked={reception === r.id} onChange={() => setReception(r.id)} /><strong>{r.label}</strong><span>{r.text}</span></label>)}</div>
               </fieldset>
             )}
+            <p className="t-small muted">{moi ? <>Connecté : {moi.name}. <Link to="/compte">Mon compte</Link></> : <><Link to="/compte">Connectez-vous</Link> pour retrouver vos coordonnées et vos commandes.</>}</p>
             <div className="form-grid">
               <Field id="name" label="Nom et prénom" autoComplete="name" def={saved.name} err={errors.name} />
               <Field id="phone" label="Téléphone" type="tel" inputMode="tel" autoComplete="tel" def={saved.phone} err={errors.phone} />
@@ -144,12 +149,3 @@ export default function Cart() {
   );
 }
 
-function Field({ id, label, def, err, type = "text", ...rest }) {
-  return (
-    <div className="field">
-      <label htmlFor={`f-${id}`}>{label}</label>
-      <input className="input" id={`f-${id}`} name={id} type={type} defaultValue={def || ""} aria-invalid={err ? "true" : undefined} aria-describedby={err ? `e-${id}` : undefined} {...rest} />
-      {err && <span className="error" id={`e-${id}`}>{err}</span>}
-    </div>
-  );
-}

@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), S
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const only = args.only ? String(args.only).split(",") : ["accueil", "scenes", "studio", "motifs", "reperes", "votre-image"];
 const catalogue = JSON.parse(fs.readFileSync(path.join(SITE, "data/catalogue.json"), "utf8"));
-const ids = args.product ? String(args.product).split(",") : catalogue.products.map((p) => p.id), motifs = args.motif ? String(args.motif).split(",") : undefined;
+const ids = args.product ? String(args.product).split(",") : catalogue.products.filter((p) => p.model.type !== "table-verre").map((p) => p.id), motifs = args.motif ? String(args.motif).split(",") : undefined;
 const PAIRS = [["zellige", "lagon"], ["marbre-noir", "sahara"], ["marbre-vert", "jasmin"], ["marbre-carrare", "olivier"], ["noyer", "marbre-noir"], ["terrazzo", "sahara"]]; // mêmes duos que src/lib/pieces.js
 
 const PORT = 8950 + Math.floor(Math.random() * 40), server = await serve(ROOT, PORT);
@@ -41,9 +41,9 @@ try {
   if (only.includes("scenes")) for (const id of ids) { if (!(await page.evaluate((i) => i in window.zk.SCENES, id))) { tick(`${id} : pas de plateau, photo ignorée`); continue; } await page.evaluate(([i, m]) => window.zk.scene(i, { motifs: m }), [id, motifs]); tick(`pièce ${id}`); }
   if (only.includes("studio")) for (const id of ids) { await page.evaluate(([i, m]) => window.zk.clair(i, { motifs: m }), [id, motifs]); tick(`studio ${id}`); }
   if (only.includes("votre-image")) { await page.evaluate(() => window.zk.votreImage()); tick("votre image"); }
-  if (only.includes("motifs")) { for (const m of catalogue.motifs.filter((x) => !x.type)) await page.evaluate((i) => window.zk.grand(i), m.id); tick("motifs en grand"); }
+  if (only.includes("motifs")) { for (const m of catalogue.motifs.filter((x) => !x.type && !x.unique)) await page.evaluate((i) => window.zk.grand(i), m.id); tick("motifs en grand"); }
   if (only.includes("reperes")) {
-    const out = {};
+    const out = JSON.parse(fs.readFileSync(path.join(ROOT, "src/lib/photos.json"), "utf8")); // garde les repères des photos faites dans Blender
     for (const id of await page.evaluate(() => Object.keys(window.zk.SCENES))) out[id] = await page.evaluate((i) => window.zk.spots(i), id);
     fs.writeFileSync(path.join(ROOT, "src/lib/photos.json"), JSON.stringify(out, null, 1) + "\n"); tick("repères");
   }

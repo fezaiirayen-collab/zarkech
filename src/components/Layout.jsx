@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { Icon, Logo, Sheet, styleOf } from "./ui.jsx";
-import { categories, products, product, category, motif, settings, service, cardImage, productUrl, swatchStyle, data, url } from "../lib/data.js";
+import { categories, products, product, category, motif, imageUnique, sizeOf, settings, service, cardImage, productUrl, swatchStyle, data, url } from "../lib/data.js";
 import { vitrine } from "../lib/pieces.js";
 import { toggleFavorite } from "../lib/store.js";
 import { norm, toast } from "../lib/ui.js";
-import { useCart, useFavorites, useInstall } from "../hooks.js";
+import { useCart, useCompte, useFavorites, useInstall } from "../hooks.js";
 
-const TITLES = { "/boutique": "Produits", "/panier": "Panier", "/favoris": "Favoris", "/personnaliser": "Votre image", "/showroom": "Showroom", "/contact": "Contact", "/savoir-faire": "Impression et entretien", "/conseils": "Conseils", "/motifs": "Motifs", "/pieces": "Pièces", "/mentions-legales": "Mentions légales", "/conditions-de-vente": "Conditions de vente" };
+const TITLES = { "/boutique": "Produits", "/panier": "Panier", "/favoris": "Favoris", "/compte": "Mon compte", "/personnaliser": "Votre image", "/showroom": "Showroom", "/contact": "Contact", "/savoir-faire": "Impression sur verre", "/conseils": "Conseils", "/motifs": "Motifs", "/pieces": "Pièces", "/mentions-legales": "Mentions légales", "/conditions-de-vente": "Conditions de vente" };
 const vignette = (c, all) => { const v = vitrine(c.id, all); return v && cardImage(v.p, v.m).thumb; };
 
 export default function Layout() {
@@ -17,7 +17,7 @@ export default function Layout() {
   const home = path === "/", showroom = path === "/showroom";
   const current = path.startsWith("/produit/") ? product(decodeURIComponent(path.split("/")[2] || "")) : null;
   const [menu, setMenu] = useState(false), [search, setSearch] = useState(false), [mega, setMega] = useState(false), [ios, setIos] = useState(false);
-  const count = useCart().reduce((n, l) => n + l.qty, 0), favs = useFavorites(), install = useInstall();
+  const count = useCart().reduce((n, l) => n + l.qty, 0), favs = useFavorites(), install = useInstall(), moi = useCompte();
   const shop = settings().shop?.name || "Zarkesh";
   const top = useRef(null);
   // téléphone : le titre rejoint l'en-tête quand celui de la page est sorti de l'écran (pas de titre en double)
@@ -75,12 +75,10 @@ export default function Layout() {
                 <button className="icon-btn mobile-only" type="button" onClick={share} aria-label="Partager"><Icon name="share" /></button>
                 <button className="icon-btn mobile-only coeur" type="button" aria-pressed={favs.has(current.id)} aria-label={favs.has(current.id) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => toast(toggleFavorite(current.id) ? "Ajouté aux favoris" : "Retiré des favoris")}><Icon name="heart" /></button>
               </>
-            ) : (
-              <>
-                {!home && <button className="icon-btn mobile-only" type="button" onClick={() => setSearch(true)} aria-label="Rechercher"><Icon name="search" /></button>}
-                <button className="icon-btn mobile-only" type="button" onClick={() => setMenu(true)} aria-label="Menu"><Icon name="menu" /></button>
-              </>
-            )}
+            ) : !home && <button className="icon-btn mobile-only" type="button" onClick={() => setSearch(true)} aria-label="Rechercher"><Icon name="search" /></button>}
+            {/* compte : à côté du menu sur téléphone (les fiches produit gardent Partager et Favori), avant les favoris sur ordinateur */}
+            <Link className={`icon-btn${current ? " desktop-only" : ""}`} to="/compte" aria-label={moi ? `Mon compte, ${moi.name}` : "Se connecter ou créer un compte"}><Icon name="user" />{moi && <span className="connecte" aria-hidden="true" />}</Link>
+            {!current && <button className="icon-btn mobile-only" type="button" onClick={() => setMenu(true)} aria-label="Menu"><Icon name="menu" /></button>}
             <Link className="icon-btn desktop-only" to="/favoris" aria-label={`Favoris${favs.size ? `, ${favs.size}` : ""}`}><Icon name="heart" />{favs.size > 0 && <span className="badge">{favs.size}</span>}</Link>
             <Link className="icon-btn desktop-only" to="/panier" aria-label={`Panier${count ? `, ${count}` : ""}`}><Icon name="bag" />{count > 0 && <span className="badge">{count > 99 ? "99+" : count}</span>}</Link>
           </div>
@@ -102,6 +100,7 @@ export default function Layout() {
 
       <Sheet open={menu} onClose={closeMenu} title="Menu">
         <ul className="menu-list">
+          <li className="menu-compte"><Link to="/compte"><span className="rond"><Icon name="user" /></span>{moi ? <span>Mon compte<small>{moi.name}</small></span> : "Se connecter ou créer un compte"}<Icon name="chevron-right" /></Link></li>
           {categories().map((c) => <li key={c.id}><Link to={`/boutique?cat=${c.id}`}><img src={vignette(c, products())} alt="" width="44" height="44" loading="lazy" />{c.name}<Icon name="chevron-right" /></Link></li>)}
           {[["piece", "Pièces", "/pieces", "suite"], ["palette", "Motifs", "/motifs"], service("customImage") && ["image", "Votre image sur verre", "/personnaliser"], ["ruler", "Bien mesurer", "/conseils"], ["layers", "Impression et entretien", "/savoir-faire"], ["phone", "Contact", "/contact"]].filter(Boolean).map(([ic, t, to, cl]) => <li key={to} className={cl}><Link to={to}><span className="rond"><Icon name={ic} /></span>{t}<Icon name="chevron-right" /></Link></li>)}
           {install.can && <li><button type="button" onClick={doInstall}><span className="rond"><Icon name="download" /></span>Installer l'application</button></li>}
@@ -153,7 +152,7 @@ function Hits({ q, hits, onPick }) {
   if (!hits.length) return <p className="muted t-small" role="status">Aucun produit pour « {q} ». Essayez « table », « douche » ou un motif comme « marbre ».</p>;
   return (
     <div className="hits" role="status">
-      {hits.map(({ p, m }) => <Link key={p.id} to={productUrl(p, m)} onClick={onPick}><img src={cardImage(p, m).thumb} alt="" width="56" height="56" loading="lazy" /><span><strong>{p.name}</strong><br /><span className="t-small muted">{motif(m)?.name}</span></span></Link>)}
+      {hits.map(({ p, m }) => <Link key={p.id} to={productUrl(p, m)} onClick={onPick}><img src={cardImage(p, m).thumb} alt="" width="56" height="56" loading="lazy" /><span><strong>{p.name}</strong><br /><span className="t-small muted">{imageUnique(p) ? sizeOf(p).label : motif(m)?.name}</span></span></Link>)}
     </div>
   );
 }

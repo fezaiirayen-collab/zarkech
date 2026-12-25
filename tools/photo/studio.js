@@ -1,22 +1,35 @@
 // Page du studio photo, pilotée par tools/photos.mjs. Expose window.zk.
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { drawMotif } from "/src/lib/atelier/motifs.js";
 import { buildModel, printSize, canvasTexture } from "/src/lib/atelier/models.js";
-import { expose, print, preview, release, project } from "./engine.js";
+import { renderer, expose, print, preview, release, project } from "./engine.js";
 import * as S from "./plateaux.js";
 
 const catalogue = await (await fetch("/public/data/catalogue.json", { cache: "no-store" })).json();
 const product = (id) => catalogue.products.find((p) => p.id === id);
 const sizeOf = (p, id) => p.sizes.find((s) => s.id === id) || p.sizes.find((s) => s.id === p.defaultSize);
 
+// Tableaux encadrés vendus avec une seule image : on photographie leur fichier 3D (tools/cadre.mjs)
+const encadres = {};
+for (const p of catalogue.products.filter((x) => x.model.type === "wall-frame" && x.motifs.length === 1 && catalogue.motifs.find((m) => m.id === x.motifs[0])?.unique)) {
+  const object = (await new GLTFLoader().loadAsync(`/public/assets/models/${p.id}/${p.defaultSize}--${p.defaultMotif}.glb`)).scene, e = (encadres[p.id] = { object });
+  object.traverse(({ isMesh, material: m }) => {
+    if (!isMesh) return;
+    if (m.name === "verre-imprime") { e.image = m.map; m.aoMap = null; } // l'ombre du cadre vient du calcul de lumière
+    if (m.name === "Metal_dore") { m.roughnessMap = m.metalnessMap = null; m.roughness = 0.2; }
+  });
+}
+
 const texCache = new Map();
 /** Image imprimée sur un produit (gardée en mémoire) */
 function texture(p, size, motif, maxPx = 2048) {
+  if (encadres[p.id]) return encadres[p.id].image;
   const k = `${p.id}|${size.id}|${motif}|${maxPx}`;
   if (!texCache.has(k)) texCache.set(k, canvasTexture(drawMotif(motif, { ...printSize(p, size), maxPx })));
   return texCache.get(k);
 }
-const model = (id, sizeId, motif) => { const p = product(id), s = sizeOf(p, sizeId); return { p, s, object: buildModel(p, s, texture(p, s, motif || p.defaultMotif, 1024)) }; };
+const model = (id, sizeId, motif) => { const p = product(id), s = sizeOf(p, sizeId); return encadres[id] ? { p, s, object: encadres[id].object.clone() } : { p, s, object: buildModel(p, s, texture(p, s, motif || p.defaultMotif, 1024)) }; };
 
 async function save(path, canvas, type = "image/webp", q = 0.86) {
   const blob = await new Promise((r) => canvas.toBlob(r, type, q)), buf = new Uint8Array(await blob.arrayBuffer());
@@ -40,6 +53,7 @@ const SCENES = {
   "tableau-paysage": (a) => { const m = model("tableau-paysage", "120x80"); return { ...S.salon({ art: m.object, artY: 1.6, shot: "art", look: "olive", aspect: a }), prints: one("art", m) }; },
   "tableau-portrait": (a) => { const m = model("tableau-portrait", "60x90"); return { ...S.bureau({ art: m.object, artY: 1.62, kind: "bureau", aspect: a }), prints: one("verre", m) }; },
   "tableau-carre": (a) => { const m = model("tableau-carre", "90x90"); return { ...S.bureau({ art: m.object, artY: 1.68, kind: "console", aspect: a }), prints: one("verre", m) }; },
+  "tableau-turban-dore": (a) => { const m = model("tableau-turban-dore", "70x98"); return { ...S.salon({ art: m.object, artY: 1.67, shot: "art", look: "ivoire", aspect: a }), prints: one("art", m) }; },
   triptyque: (a) => { const m = model("triptyque", "40x100"); return { ...S.salon({ art: m.object, artY: 1.66, shot: "art", look: "sable", aspect: a }), prints: one("art", m) }; },
   "echiquier-verre": (a) => { const m = model("echiquier-verre", "40x40"); return { ...S.jeu({ board: m, pieces: false, aspect: a }), prints: one("verre", m) }; },
   "jeu-echecs-medina": (a) => { const m = model("jeu-echecs-medina", "40x40"); return { ...S.jeu({ board: m, pieces: true, aspect: a }), prints: one("verre", m) }; },
@@ -65,6 +79,7 @@ function studioView(p) {
   if (t === "table-round") return [26, 30, 0.74];
   if (t === "chessboard") return [22, 36, 0.8];
   if (t === "wall-panel") return [-20, 4, 0.66];
+  if (t === "wall-frame") return [-24, 4, 0.72];
   if (t === "wall-triptych") return [-18, 4, 0.74];
   if (t === "door-barn") return [20, 4, 0.84];
   return [24, 5, 0.84];
@@ -76,6 +91,7 @@ function detailView(p, size) {
     case "table-round": return { target: [W * 0.26, H - 0.04, W * 0.26], dir: [0.6, 0.42, 0.7], dist: 0.8 };
     case "chessboard": return p.model.pieces ? { target: [0.03, 0.035, W / 2 - W * 0.2], dir: [0.3, 0.42, 0.9], dist: 0.42 } : { target: [W / 2 - 0.08, 0.01, W / 2 - 0.08], dir: [0.45, 0.6, 0.7], dist: 0.42 };
     case "wall-panel": return { target: [W / 2 - 0.11, H / 2 - 0.1, 0.02], dir: [0.5, 0.2, 0.84], dist: 0.5 };
+    case "wall-frame": return { target: [W / 2 - 0.075, H / 2 - 0.07, 0.02], dir: [0.62, 0.3, 0.72], dist: 0.42 };
     case "wall-triptych": return { target: [W / 2 + 0.02, H / 2 - 0.12, 0.02], dir: [0.42, 0.18, 0.88], dist: 0.62 };
     case "shower-fixed": return { target: [-W / 2 + W * 0.6, H - 0.12, 0], dir: [0.5, 0.12, 0.86], dist: 0.85 };
     case "shower-sliding": return { target: [W / 2 - 0.16, 1.05, 0.03], dir: [-0.42, 0.12, 0.9], dist: 0.85 };
@@ -102,7 +118,13 @@ function flat(p, s, art) {
 
 // ---------- Séries ----------
 const dir = (id, m) => `assets/products/${id}/${m}`;
-async function pair(path, canvas, small, w, h, q = 0.84) { await save(`${path}.webp`, canvas, "image/webp", q); await save(`${path}-${small}.webp`, resize(canvas, w, h), "image/webp", 0.82); }
+/** Refuse une photo vide : la carte graphique peut s'arrêter pendant le calcul (mise en veille, pilote) sans que rien d'autre ne le signale */
+function verifier(path, canvas) {
+  const d = resize(canvas, 24, 24).getContext("2d").getImageData(0, 0, 24, 24).data; let lo = 255, hi = 0;
+  for (let i = 0; i < d.length; i++) if (i % 4 < 3) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); }
+  if (renderer.getContext().isContextLost() || hi - lo < 3) throw new Error(`photo vide (${path}) : la carte graphique s'est arrêtée, relancez la commande sans mettre l'ordinateur en veille`);
+}
+async function pair(path, canvas, small, w, h, q = 0.84) { verifier(path, canvas); await save(`${path}.webp`, canvas, "image/webp", q); await save(`${path}-${small}.webp`, resize(canvas, w, h), "image/webp", 0.82); }
 /** Mise en situation d'un produit dans tous ses motifs ; renvoie la place des verres dans l'image */
 async function scene(id, { W = 1600, H = 1200, scale = 0.5, spp = 110, sppGlass = 36, motifs } = {}) {
   const set = SCENES[id](W / H), L = await expose({ scene: set.scene, camera: set.camera, w: W, h: H, scale, spp, sppGlass, glass: set.glass });
@@ -120,19 +142,20 @@ async function accueil({ W = 1600, H = 1200, scale = 0.5, spp = 130, sppGlass = 
   return { ms, spots };
 }
 /** Vue studio, détail et vue à plat, dans tous les motifs */
-async function clair(id, { S1 = 1200, scale = 0.6, spp = 150, sppGlass = 50, motifs, only = ["studio", "detail", "face"] } = {}) {
-  const p = product(id), list = motifs || p.motifs, out = {};
-  for (const shot of only.filter((o) => o !== "face")) {
+async function clair(id, { S1 = 1200, scale, spp = 150, sppGlass = 50, motifs, only = ["studio", "detail", "face"] } = {}) {
+  const p = product(id), list = motifs || p.motifs, out = {}, cadre = !!encadres[id]; // encadré : la vue de face est une photo, avec son cadre
+  scale ??= cadre ? 1 : 0.6; // les moulures fines d'un cadre demandent un calcul en pleine taille
+  for (const shot of only.filter((o) => o !== "face" || cadre)) {
     const m = model(id, p.defaultSize);
     let cam;
-    if (shot === "studio") { const [az, el, f] = studioView(p); cam = frame(m.object, dirFrom(az, el), 24, f); }
+    if (shot !== "detail") { const [az, el, f] = shot === "face" ? [0, 0, 0.8] : studioView(p); cam = frame(m.object, dirFrom(az, el), 24, f); }
     else { const d = detailView(p, m.s), T = new THREE.Vector3(...d.target), N = new THREE.Vector3(...d.dir).normalize(); cam = { pos: T.clone().addScaledVector(N, d.dist).toArray(), look: d.target, fov: 32 }; }
     const set = S.studio(m, { ...cam, aspect: 1, backdrop: BACKDROP });
     const L = await expose({ scene: set.scene, camera: set.camera, w: S1, h: S1, scale, spp, sppGlass, glass: set.glass, plate: set.plate });
     for (const q of list) { const im = print(L, { verre: texture(p, m.s, q) }, set.look); await pair(`${dir(id, q)}/${shot}`, im, 600, 600, 600); if (shot === "studio") await save(`${dir(id, q)}/studio-200.webp`, resize(im, 200, 200), "image/webp", 0.8); }
     out[shot] = L.ms; release(L);
   }
-  if (only.includes("face")) { const s = sizeOf(p, p.defaultSize); for (const q of list) await pair(`${dir(id, q)}/face`, flat(p, s, texture(p, s, q).image), 600, 600, 600, 0.88); }
+  if (only.includes("face") && !cadre) { const s = sizeOf(p, p.defaultSize); for (const q of list) await pair(`${dir(id, q)}/face`, flat(p, s, texture(p, s, q).image), 600, 600, 600, 0.88); }
   return out;
 }
 

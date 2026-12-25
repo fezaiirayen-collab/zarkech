@@ -5,16 +5,18 @@ import ProductCard from "../components/ProductCard.jsx";
 import Reprint from "../components/Reprint.jsx";
 import { Icon } from "../components/ui.jsx";
 import { products, categories, motif, motifImage, cardImage, service, url } from "../lib/data.js";
-import { DUOS, duoImage, pieces, pieceImage, focus, vitrine } from "../lib/pieces.js";
+import { DUOS, pieces, pieceImage, focus, vitrine } from "../lib/pieces.js";
 import { channels } from "../lib/order.js";
 import { prefersReducedMotion } from "../hooks.js";
 
 const Suite = () => <Icon name="chevron-right" />;
 const nomDuo = (d) => d.map((m) => motif(m).name).join(" et ");
+// Photo de l'accueil : le salon fourni par le client, avec la table basse et le triptyque imprimés dans un duo de motifs (tools/une.mjs)
+const uneImage = ([a, b]) => { const f = (s) => url(`assets/une/${a}--${b}${s}.webp`); return { src: f(""), srcset: [[800, "-800"], [1200, "-1200"], [1315, ""]].map(([w, s]) => `${f(s)} ${w}w`).join(", ") }; };
 
 function ALaUne() {
   const duos = useMemo(() => DUOS.filter((d) => d.every(motif)), []);
-  const [i, setI] = useState(0), [busy, setBusy] = useState(false), touched = useRef(false), im = duoImage(duos[i]);
+  const [i, setI] = useState(0), [busy, setBusy] = useState(false), touched = useRef(false), im = uneImage(duos[i]);
   // une seule démonstration, puis la photo attend le visiteur
   useEffect(() => {
     if (prefersReducedMotion() || duos.length < 2) return;
@@ -38,8 +40,8 @@ function ALaUne() {
         <Link className="btn btn-primary" to="/boutique"><span className="long">Voir les produits</span><span className="court">Produits</span></Link>
       </div>
       <Link className="une-photo" to={pieces().some((r) => r.id === "salon") ? `/pieces/salon?motif=${duos[i].join("--")}` : "/boutique"}>
-        <Reprint src={im.src} srcSet={im.srcset} sizes="(min-width: 960px) 58vw, 92vw" eager position="38% 50%" onState={setBusy} alt={`Salon : table basse en ${motif(duos[i][0]).name} et triptyque en ${motif(duos[i][1]).name}`} />
-        <span className="etiquette">Rendu 3D</span>
+        <Reprint src={im.src} srcSet={im.srcset} sizes="(min-width: 960px) 58vw, 92vw" eager position="51% 50%" onState={setBusy} alt={`Salon blanc : table basse en ${motif(duos[i][0]).name} et triptyque en ${motif(duos[i][1]).name}`} />
+        <span className="etiquette">Montage</span>
       </Link>
       <div className="une-motifs">
         <div className="duos" role="radiogroup" aria-label="Duo de motifs" onKeyDown={keys}>
@@ -57,7 +59,8 @@ function ALaUne() {
 
 export default function Home() {
   const all = products(), rooms = pieces(), I = service("customImage"), P = service("pickup"), L = service("delivery"), ch = channels();
-  const choix = all.filter((p) => p.featured).slice(0, 4), vedettes = ["chambre", "bureau", "coin-jeu"].map((id) => rooms.find((r) => r.id === id)).filter(Boolean);
+  // un produit par rayon : la rangée montre tout ce que fait la maison
+  const choix = categories().map((c) => all.find((p) => p.featured && p.category === c.id)).filter(Boolean).slice(0, 4), vedettes = ["salon-mediterraneen", "chambre", "bureau"].map((id) => rooms.find((r) => r.id === id)).filter(Boolean);
   const par = [ch.whatsapp && "WhatsApp", ch.email && "e-mail"].filter(Boolean).join(" ou ");
   const recep = [P && P.label, L && L.label].filter(Boolean).map((t, i) => (i ? t.toLowerCase() : t)).join(" ou ");
   const raccourcis = [["palette", "Motifs", "/motifs"], ["piece", "Pièces", "/pieces"], I && ["image", "Votre image", "/personnaliser"], ["ruler", "Mesurer", "/conseils"], !I && ["vr", "Showroom", "/showroom"]].filter(Boolean);
@@ -80,15 +83,6 @@ export default function Home() {
         <section className="container section" aria-labelledby="prod-t">
           <div className="section-head"><h2 id="prod-t" className="t-h2">Nos produits</h2><Link className="link" to="/boutique">Tout voir<Suite /></Link></div>
           <div className="grid-products">{choix.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-        </section>
-      )}
-
-      {I && (
-        <section className="container section" aria-labelledby="perso-t">
-          <Link className="annonce" to="/personnaliser">
-            <img src={url("assets/votre-image-800.webp")} srcSet={`${url("assets/votre-image-800.webp")} 800w, ${url("assets/votre-image.webp")} 1600w`} sizes="(min-width: 960px) 50vw, 110px" alt="Tableau en verre imprimé avec le logo Zarkesh" loading="lazy" width="800" height="600" />
-            <span><h2 id="perso-t">Votre image sur verre</h2><p>Photo, logo ou dessin, avec un aperçu immédiat.</p><span className="btn btn-primary" aria-hidden="true">Essayer avec mon image</span></span>
-          </Link>
         </section>
       )}
 

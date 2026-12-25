@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { buildRoom, environment } from "./atelier/rooms.js";
+import { vraiVerre } from "./verre.js";
 import { icon, esc, html, toast } from "./ui.js";
 
 export function makeRenderer() {
@@ -105,9 +106,9 @@ export function gyroController(camera) {
 
 /**
  * Ouvre la visite VR d'un produit.
- * @param {{product, size, src, canvas?, title}} o  src : fichier GLB ; canvas : image du client à imprimer (optionnel)
+ * @param {{product, size, src, motif?, canvas?, title}} o  src : fichier GLB ; canvas : image du client à imprimer (optionnel)
  */
-export async function openVR({ product, size, src, canvas, title }) {
+export async function openVR({ product, size, src, motif, canvas, title }) {
   const opener = document.activeElement;
   const coarse = matchMedia("(pointer: coarse)").matches;
   const layer = html(`<div class="vr-layer" role="dialog" aria-modal="true" aria-label="Visite VR : ${esc(title)}">
@@ -128,13 +129,15 @@ export async function openVR({ product, size, src, canvas, title }) {
   box.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#ffffff");
-  const camera = new THREE.PerspectiveCamera(coarse ? 66 : 58, 1, 0.05, 60);
+  const ANGLE = coarse ? 66 : 58, camera = new THREE.PerspectiveCamera(ANGLE, 1, 0.05, 60);
   let controls, room, gyro = null, gyroOn = false, closed = false, updateXR = () => {};
 
   const resize = () => {
     const w = box.clientWidth, h = box.clientHeight;
     renderer.setSize(w, h);
     camera.aspect = w / Math.max(1, h);
+    // téléphone couché : jamais plus de 90° en largeur, sinon la pièce s'étire et le produit devient tout petit
+    camera.fov = Math.min(ANGLE, THREE.MathUtils.radToDeg(2 * Math.atan(1 / camera.aspect)));
     camera.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize);
@@ -168,6 +171,9 @@ export async function openVR({ product, size, src, canvas, title }) {
     if (closed) return;
     scene.environment = env;
     const model = gltf.scene;
+    // un produit peut avoir sa propre pièce, préparée dans Blender ; si elle ne se charge pas, la pièce habituelle la remplace
+    if (product.salon) room = await import("./salon.js").then((s) => s.salonCuit({ product, motif, model, renderer, scene })).catch((err) => { console.error(err); return null; });
+    if (closed) return;
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
@@ -179,7 +185,7 @@ export async function openVR({ product, size, src, canvas, title }) {
         m.map = t; m.needsUpdate = true;
       }
     });
-    room = buildRoom(product, size, model);
+    if (!room) { vraiVerre(model); room = buildRoom(product, size, model); }
     scene.add(room.group);
   } catch (err) {
     box.querySelector(".vr-loading").textContent = "La pièce n'a pas pu être chargée. Vérifiez votre connexion puis réessayez.";
@@ -196,6 +202,7 @@ export async function openVR({ product, size, src, canvas, title }) {
   controls.minDistance = 0.5;
   controls.maxDistance = 4.2;
   controls.maxPolarAngle = Math.PI * 0.49;
+  if (room.tour) [controls.minAzimuthAngle, controls.maxAzimuthAngle] = room.tour;
   controls.update();
   const home = { pos: camera.position.clone(), target: controls.target.clone() };
   const b = room.bounds, m = 0.25;

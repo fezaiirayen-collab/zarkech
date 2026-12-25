@@ -17,6 +17,17 @@ export function Logo() {
   );
 }
 
+/** Champ de formulaire : étiquette, saisie, message d'erreur relié */
+export function Field({ id, label, def, err, type = "text", ...rest }) {
+  return (
+    <div className="field">
+      <label htmlFor={`f-${id}`}>{label}</label>
+      <input className="input" id={`f-${id}`} name={id} type={type} defaultValue={def || ""} aria-invalid={err ? "true" : undefined} aria-describedby={err ? `e-${id}` : undefined} {...rest} />
+      {err && <span className="error" id={`e-${id}`}>{err}</span>}
+    </div>
+  );
+}
+
 /** Feuille qui monte du bas (téléphone) ou s'ouvre au centre (ordinateur) */
 export function Sheet({ open, onClose, title, children }) {
   const panel = useRef(null);

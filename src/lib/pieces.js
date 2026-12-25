@@ -11,6 +11,8 @@ export const duoImage = ([a, b]) => ({ src: url(`assets/accueil/${a}--${b}.webp`
 const PIECES = [
   { id: "salon", name: "Salon", duo: true, title: "Un salon, deux motifs", text: "La table basse Carthage et le triptyque changent de motif ensemble. Choisissez un duo : le reste du salon ne bouge pas.",
     items: [{ product: "table-basse-carthage", size: "120x65", spot: "table" }, { product: "triptyque", size: "40x100", spot: "art" }] },
+  { id: "salon-mediterraneen", name: "Salon méditerranéen", lead: "table-basse-zelie", title: "Une table qui laisse passer la lumière", text: "Le plateau et les pieds de la Zelie sont en verre transparent : le tapis se voit à travers. Changez le verre, le salon ne bouge pas.",
+    items: [{ product: "table-basse-zelie", size: "110x60", spot: "table", lead: true }] },
   { id: "salle-a-manger", name: "Salle à manger", lead: "table-hammamet", title: "Une table pour six", text: "Le plateau Hammamet de 180 × 90 cm est imprimé d'un bord à l'autre. Au mur, un tableau carré en motif Sahara lui répond.",
     items: [{ product: "table-hammamet", size: "180x90", spot: "table", lead: true }, { product: "tableau-carre", size: "90x90", motif: "sahara", spot: "art" }] },
   { id: "salle-de-bain", name: "Salle de bain", lead: "paroi-walk-in", title: "Une douche ouverte, à l'abri des regards", text: "La paroi walk-in protège la pièce sans porte à ouvrir. Le verre imprimé est opaque : on voit le motif, pas la douche.",

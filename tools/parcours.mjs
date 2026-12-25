@@ -38,11 +38,16 @@ const fictif = JSON.stringify({ ...reglages, contact: { ...reglages.contact, wha
 await Promise.all([
   run("accueil", DESK, async ({ page, ok }) => {
     await go(page, "");
-    await page.getByRole("radio", { name: "Marbre noir et Sahara" }).click();
-    await page.waitForFunction(() => document.querySelectorAll(".une-photo .reprint img").length === 1 && document.querySelector(".une-photo .reprint img").src.includes("marbre-noir--sahara"));
-    ok("toucher un duo réimprime la photo", true);
+    const une = page.getByRole("radiogroup", { name: "Duo de motifs" });
+    await une.getByRole("radio", { name: "Marbre noir et Sahara" }).click();
+    await page.waitForFunction(() => document.querySelectorAll(".une-photo .reprint img").length === 1 && document.querySelector(".une-photo .reprint img").src.includes("une/marbre-noir--sahara"));
+    ok("toucher un duo réimprime la table et le triptyque de la photo", true);
     await page.keyboard.press("ArrowRight");
-    ok("les flèches du clavier changent de duo", await page.getByRole("radio", { name: "Marbre vert et Jasmin" }).getAttribute("aria-checked") === "true");
+    ok("les flèches du clavier changent de duo", await une.getByRole("radio", { name: "Marbre vert et Jasmin" }).getAttribute("aria-checked") === "true");
+    await page.waitForFunction(() => document.querySelector(".une-photo .reprint img")?.src.includes("une/marbre-vert--jasmin"));
+    await page.locator(".une-photo").click(); await page.waitForURL("**/pieces/salon?motif=marbre-vert--jasmin");
+    ok("la photo ouvre le salon dans ce duo", true);
+    await go(page, "");
     await page.getByRole("button", { name: "Produits" }).click();
     ok("le menu des produits s'ouvre", await page.locator("#mega").getByRole("link", { name: /^Tables/ }).isVisible());
     await page.keyboard.press("Escape");
@@ -64,11 +69,14 @@ await Promise.all([
     await page.locator(".search-panel .hits a").first().waitFor();
     ok("la recherche propose des produits", await page.locator(".search-panel .hits a").count() > 2);
     await box.press("Enter"); await page.waitForURL("**/boutique?q=zellige");
+    await page.locator(".outils").waitFor();
     await page.waitForFunction(() => document.querySelectorAll(".grid-products .card").length > 3, null, { timeout: 10000 }).catch(() => {});
-    ok("Entrée ouvre la liste", (await cards(page)) > 3, `${await cards(page)} produits`);
+    const trouves = await cards(page);
+    ok("Entrée ouvre la liste", trouves > 3, `${trouves} produits`);
     await go(page, "boutique");
     await page.locator(".outils").getByRole("button", { name: "Tables" }).click();
-    ok("les rayons filtrent la liste", (await cards(page, 3)) === 3 && page.url().includes("cat=tables"));
+    const tables = JSON.parse(catalogue).products.filter((p) => p.category === "tables").length;
+    ok("les rayons filtrent la liste", (await cards(page, tables)) === tables && page.url().includes("cat=tables"));
     await page.locator(".outils").getByRole("button", { name: "Tout" }).click(); await cards(page, JSON.parse(catalogue).products.length);
     await page.getByRole("button", { name: "Filtrer et trier" }).click();
     await page.locator(".sheet").getByRole("button", { name: "Sidi Bou Saïd" }).click();
@@ -218,19 +226,147 @@ await Promise.all([
     ok("ni rotation automatique de la 3D", !(await p4.locator("model-viewer").evaluate((m) => m.hasAttribute("auto-rotate"))));
   }),
 
-  run("image", DESK, async ({ page, ok }) => {
-    await go(page, "personnaliser?p=tableau-paysage");
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click(".depot")]);
-    await chooser.setFiles(path.join(DIST, "assets/products/tableau-carre/zellige/face.webp"));
-    await page.waitForSelector(".cadre canvas");
-    ok("aperçu à plat", true);
-    await page.locator(".achat-actions .btn-primary").click();
-    await go(page, "produit/tableau-paysage?m=perso&vue=3d");
-    await page.waitForFunction(() => document.querySelector("model-viewer")?.loaded, null, { timeout: 60000 }); await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(OUT, "image-3d.png") });
-    ok("image posée sur la 3D", true);
+  // compte client gardé sur l'appareil : créer, se déconnecter, se connecter, retrouver ses coordonnées au panier, supprimer
+  run("compte", PHONE, async ({ page, ok }) => {
+    const f = (n) => page.locator(`#f-${n}`), bonjour = () => page.getByRole("heading", { name: "Bonjour Sami Ben Ali" }).waitFor();
+    // l'icône du compte, sans texte, juste à gauche du menu
+    await go(page, "");
+    const ic = page.locator('.top-actions a[href$="/compte"]'), [a, m] = [await ic.boundingBox(), await page.getByRole("button", { name: "Menu" }).boundingBox()];
+    ok("icône du compte à côté du menu, sans texte", !(await ic.textContent()).trim() && Math.abs(a.x + a.width - m.x) < 2 && a.y === m.y);
+    await ic.click(); await page.waitForURL("**/compte");
+    ok("sans compte, la page propose d'en créer un", (await page.getByRole("tab", { name: "Créer un compte" }).getAttribute("aria-selected")) === "true");
+    await page.getByRole("button", { name: "Créer mon compte" }).click();
+    ok("les champs manquants sont signalés", (await page.locator(".error").count()) === 3 && (await page.evaluate(() => document.activeElement.name)) === "name");
+    await f("name").fill("Sami Ben Ali"); await f("phone").fill("+216 20 000 000"); await f("email").fill("sami@exemple.tn"); await f("city").fill("Sfax"); await f("password").fill("verre-2026");
+    await page.getByRole("button", { name: "Créer mon compte" }).click(); await bonjour();
+    ok("créer un compte", true);
+    ok("le mot de passe n'est pas gardé en clair", !(await page.evaluate(() => localStorage.getItem("zk-comptes"))).includes("verre-2026"));
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    ok("se déconnecter", (await page.getByRole("tab", { name: "Se connecter" }).getAttribute("aria-selected")) === "true" && !(await page.evaluate(() => localStorage.getItem("zk-customer"))));
+    await f("identifiant").fill("20000000"); await f("password").fill("pas-le-bon");
+    await page.getByRole("button", { name: "Se connecter", exact: true }).click(); await page.getByText("Mot de passe incorrect.").waitFor();
+    ok("un mauvais mot de passe est refusé", true);
+    await f("password").fill("verre-2026"); await page.getByRole("button", { name: "Se connecter", exact: true }).click(); await bonjour();
+    ok("se connecter avec son numéro", true);
+    await go(page, "produit/porte-battante"); await page.locator(".achat-actions .btn-primary").click();
     await go(page, "panier");
-    ok("image dans le panier", (await page.textContent(".articles")).includes("Votre image"));
+    ok("le panier reprend ses coordonnées", (await f("name").inputValue()) === "Sami Ben Ali" && (await f("city").inputValue()) === "Sfax");
+    await go(page, "compte");
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Supprimer mon compte de cet appareil" }).click(); await page.getByRole("tab", { name: "Créer un compte" }).waitFor();
+    ok("supprimer son compte", (await page.evaluate(() => JSON.parse(localStorage.getItem("zk-comptes") || "[]").length)) === 0);
+  }),
+
+  // « Votre image » est retirée du site (22 décembre 2026) : il ne doit en rester aucune trace
+  run("sans-image", DESK, async ({ page, ok }) => {
+    const lien = () => page.locator('a[href$="/personnaliser"]').count();
+    await go(page, "");
+    ok("ni dans le menu, ni dans les raccourcis, ni en pied de page", (await lien()) === 0 && !(await page.textContent("body")).includes("Votre image"));
+    await go(page, "motifs");
+    ok("ni sur la page des motifs", (await lien()) === 0 && !(await page.textContent("main")).includes("Votre propre image"));
+    await go(page, "produit/tableau-paysage?m=perso");
+    ok("ni sur les fiches produit", (await page.locator(".swatch-perso").count()) === 0 && (await page.locator('[role="radio"][aria-checked="true"]').first().getAttribute("aria-label")) !== "Votre image");
+    await go(page, "personnaliser"); await page.waitForURL("**/boutique");
+    ok("son ancienne adresse mène à la boutique", true);
+    const plan = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
+    ok("ni dans le plan du site", !plan.includes("personnaliser"));
+  }),
+
+  // Tableau encadré vendu avec sa seule image (23 décembre 2026) : aucun autre motif, nulle part
+  run("tableau", DESK, async ({ page, ok }) => {
+    const nom = "Tableau encadré Turban doré", fiche = "produit/tableau-turban-dore";
+    await go(page, "boutique"); await cards(page);
+    const carte = page.locator(".grid-products .card", { hasText: nom });
+    ok("la carte montre la taille, pas un nombre de motifs", (await carte.locator(".type").textContent()).replace(/\s/g, " ") === "70 × 98 cm");
+    await page.getByRole("button", { name: "Filtrer et trier" }).click();
+    ok("absent des filtres par motif", !(await page.locator(".sheet").textContent()).includes("Turban"));
+    await page.locator(".sheet-foot button").click();
+    await carte.locator("a", { hasText: nom }).first().click(); await page.waitForURL(`**/${fiche}`);
+    await page.locator(".achat h1").waitFor();
+    const achat = (await page.locator(".achat").textContent()).replace(/\s/g, " ");
+    ok("la fiche ne propose ni motif ni taille à choisir", (await page.locator('.achat [role="radio"]').count()) === 0 && !/motif/i.test(achat), achat.match(/.{0,20}motif.{0,20}/i)?.[0]);
+    ok("la taille est écrite", achat.includes("70 × 98 cm"));
+    ok("quatre photos", (await page.locator(".agrandir").count()) === 4);
+    await page.locator(".vues button", { hasText: "3D" }).click();
+    await page.waitForFunction(() => document.querySelector("model-viewer")?.loaded, null, { timeout: 60000 });
+    ok("la 3D est le fichier fourni", (await page.locator("model-viewer").getAttribute("src")).endsWith("/tableau-turban-dore/70x98--turban-dore.glb"));
+    await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, "tableau-3d.png") });
+    await page.locator(".achat-actions .btn-primary").click();
+    await page.evaluate(([c, s]) => { localStorage.setItem("zk-draft-catalogue", c); localStorage.setItem("zk-draft-settings", s); }, [catalogue, fictif]);
+    await go(page, "panier?apercu=1"); await page.locator(".articles").waitFor();
+    const panier = (await page.locator(".articles").textContent()).replace(/\s/g, " ");
+    ok("le panier donne le nom et la taille", panier.includes(nom) && panier.includes("70 × 98 cm") && !panier.includes("Turban doré, "));
+    await page.fill("#f-name", "Client Test"); await page.fill("#f-phone", "20 000 001"); await page.fill("#f-city", "Tunis");
+    await page.evaluate(() => { window.open = (u) => { window.__lien = u; return null; }; });
+    await page.click('[data-send="whatsapp"]'); await page.waitForSelector(".merci");
+    const texte = decodeURIComponent((await page.evaluate(() => window.__lien)).split("text=")[1] || "");
+    ok("le message de commande n'a pas de ligne « Motif »", texte.includes(`1) ${nom}`) && texte.includes("Taille : 70 × 98 cm") && !texte.includes("Motif"));
+    await go(page, "admin/index.html#commandes");
+    await page.fill("[data-paste]", texte); await page.click('[data-act="import-order"]'); await page.waitForTimeout(500);
+    const relue = await page.textContent("[data-main]");
+    ok("l'administration relit la commande", relue.includes(nom) && relue.includes("70 × 98 cm"));
+    await go(page, "admin/index.html#motifs"); await page.locator(".motif-card").first().waitFor();
+    const noms = await page.locator(".motif-card input:first-of-type").evaluateAll((l) => l.map((i) => i.value));
+    ok("absent des motifs de l'administration", noms.length > 10 && !noms.some((n) => n.includes("Turban")));
+    await go(page, "admin/index.html#produit/tableau-paysage"); await page.locator(".motif-pick").waitFor();
+    ok("ni proposé aux autres produits", !(await page.textContent(".motif-pick")).includes("Turban"));
+    await go(page, "admin/index.html#produit/tableau-turban-dore"); await page.locator(".motif-pick").waitFor();
+    ok("sa page d'administration ne propose pas d'autre motif", (await page.locator("[data-motif]").count()) === 0);
+    await go(page, "motifs"); await page.locator("main h1").waitFor(); await page.waitForTimeout(600);
+    ok("absent de la page des motifs", !(await page.textContent("main")).includes("Turban"));
+    // une taille ajoutée plus tard par le gérant : la 3D est fabriquée dans le navigateur, avec le cadre
+    const essai = JSON.parse(catalogue); essai.products.find((p) => p.id === "tableau-turban-dore").sizes.push({ id: "50x70", label: "50 × 70 cm", w: 50, h: 70, price: null });
+    await page.evaluate((c) => localStorage.setItem("zk-draft-catalogue", c), JSON.stringify(essai));
+    await go(page, `${fiche}?t=50x70&apercu=1`); await page.locator(".vues button", { hasText: "3D" }).click();
+    await page.waitForFunction(() => document.querySelector("model-viewer")?.loaded, null, { timeout: 60000 });
+    const dim = await page.evaluate(() => { const d = document.querySelector("model-viewer").getDimensions(); return [d.x, d.y, d.z].map((v) => Math.round(v * 1000) / 10); });
+    ok("une nouvelle taille a sa 3D encadrée", (await page.locator("model-viewer").getAttribute("src")).startsWith("blob:") && dim[0] === 50 && dim[1] === 70, dim.join(" × "));
+    await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, "tableau-3d-autre-taille.png") });
+  }),
+
+  // Table en verre teinté et transparent (25 décembre 2026) : trois finitions, sa 3D, son salon en VR
+  run("verre", DESK, async ({ page, ok }) => {
+    const nom = "Table basse Zelie", fiche = "produit/table-basse-zelie";
+    await go(page, "boutique"); await cards(page);
+    ok("la carte parle de finitions, pas de motifs", (await page.locator(".grid-products .card", { hasText: nom }).locator(".type").textContent()).includes("3 finitions"));
+    await page.getByRole("button", { name: "Filtrer et trier" }).click();
+    ok("absente des filtres par motif", !/léopard|ambré/i.test(await page.locator(".sheet").textContent()));
+    await go(page, "motifs"); await page.locator("main h1").waitFor(); await page.waitForTimeout(600);
+    ok("absente de la page des motifs", !/léopard|ambré/i.test(await page.textContent("main")));
+    await go(page, "pieces/salon-mediterraneen");
+    await page.getByRole("radio", { name: "Léopard ambré" }).click();
+    await page.waitForFunction(() => document.querySelectorAll(".piece-vue .reprint img").length === 1 && document.querySelector(".piece-vue .reprint img").src.includes("leopard-ambre"));
+    await page.locator(".repere").first().click(); await page.locator(".bulle").click(); await page.waitForURL(`**/${fiche}**`);
+    ok("sa pièce mène à la fiche, finition gardée", page.url().includes("m=leopard-ambre"));
+    const achat = page.locator(".achat"); await achat.locator("h1").waitFor();
+    ok("la fiche dit « Finition »", /Finition\s:\sLéopard ambré/.test(await achat.textContent()) && !/motif/i.test(await achat.textContent()));
+    ok("quatre photos", (await page.locator(".agrandir").count()) === 4);
+    await page.locator(".vues button", { hasText: "3D" }).click();
+    await page.waitForFunction(() => document.querySelector("model-viewer")?.loaded, null, { timeout: 60000 });
+    ok("la 3D suit la finition", (await page.locator("model-viewer").getAttribute("src")).endsWith("/table-basse-zelie/110x60--leopard-ambre.glb"));
+    await achat.getByRole("radio", { name: "Léopard transparent" }).click();
+    await page.waitForFunction(() => { const v = document.querySelector("model-viewer"); return v.loaded && v.src.includes("leopard-clair"); }, null, { timeout: 60000 });
+    await page.waitForTimeout(1200); await page.screenshot({ path: path.join(OUT, "verre-3d.png") });
+    const echecs = []; page.on("response", (r) => { if (r.status() >= 400) echecs.push(r.url()); });
+    const salon = page.waitForResponse((r) => r.url().endsWith("/salons/zelie/salon.glb"), { timeout: 60000 }), tapis = page.waitForResponse((r) => r.url().endsWith("/salons/zelie/tapis-leopard-clair.webp"), { timeout: 60000 });
+    await page.locator(".vues button", { hasText: "VR" }).click();
+    ok("la visite VR se passe dans son salon", (await salon).ok() && (await tapis).ok());
+    await page.waitForFunction(() => !document.querySelector(".vr-layer .vr-loading"), null, { timeout: 90000 });
+    await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, "verre-vr.png") });
+    ok("aucun fichier manquant", !echecs.length, echecs[0]);
+    await page.click("[data-vr-close]"); ok("la visite se ferme", (await page.$(".vr-layer")) === null);
+    await page.locator(".achat-actions .btn-primary").click();
+    await page.evaluate(([c, s]) => { localStorage.setItem("zk-draft-catalogue", c); localStorage.setItem("zk-draft-settings", s); }, [catalogue, fictif]);
+    await go(page, "panier?apercu=1"); await page.locator(".articles").waitFor();
+    await page.fill("#f-name", "Client Test"); await page.fill("#f-phone", "20 000 001"); await page.fill("#f-city", "Tunis");
+    await page.evaluate(() => { window.open = (u) => { window.__lien = u; return null; }; });
+    await page.click('[data-send="whatsapp"]'); await page.waitForSelector(".merci");
+    const texte = decodeURIComponent((await page.evaluate(() => window.__lien)).split("text=")[1] || "");
+    ok("le message de commande donne la finition", texte.includes(nom) && texte.includes("Finition : Léopard transparent") && !texte.includes("Motif"));
+    await go(page, "admin/index.html#commandes");
+    await page.fill("[data-paste]", texte); await page.click('[data-act="import-order"]'); await page.waitForTimeout(500);
+    const relue = await page.textContent("[data-main]");
+    ok("l'administration relit la commande", relue.includes(nom) && relue.includes("Léopard transparent"));
   }),
 
   run("administration", DESK, async ({ page, ok }) => {

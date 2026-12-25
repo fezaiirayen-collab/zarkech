@@ -21,7 +21,7 @@ const complete = (o, k) => (Array.isArray(o) ? o.map((v) => complete(v, k)) : o 
 function page(route) {
   const m = metaFor(route, { catalogue, settings }), links = routes({ catalogue, settings }).filter((r) => r.split("/").length < 3);
   const preload = [];
-  if (route === "/") preload.push(`<link rel="preload" as="image" fetchpriority="high" imagesrcset="${base}assets/accueil/zellige--lagon-800.webp 800w, ${base}assets/accueil/zellige--lagon-1200.webp 1200w, ${base}assets/accueil/zellige--lagon.webp 1600w" imagesizes="(min-width: 960px) 50vw, 100vw">`);
+  if (route === "/") preload.push(`<link rel="preload" as="image" fetchpriority="high" imagesrcset="${base}assets/une/zellige--lagon-800.webp 800w, ${base}assets/une/zellige--lagon-1200.webp 1200w, ${base}assets/une/zellige--lagon.webp 1315w" imagesizes="(min-width: 960px) 58vw, 92vw">`);
   if (route.startsWith("/produit/")) { const p = catalogue.products.find((x) => route.endsWith(`/${x.id}`)); if (p) preload.push(`<link rel="preload" as="image" fetchpriority="high" imagesrcset="${base}assets/products/${p.id}/${p.defaultMotif}/scene-800.webp 800w, ${base}assets/products/${p.id}/${p.defaultMotif}/scene.webp 1600w" imagesizes="(min-width: 960px) 60vw, 75vw">`); }
   for (const f of ["catalogue", "settings", "assets"]) preload.push(`<link rel="preload" as="fetch" crossorigin href="${base}data/${f}.json">`);
   const head = [

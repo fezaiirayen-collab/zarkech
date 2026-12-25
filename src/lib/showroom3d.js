@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { products, motif, modelUrl, sizeOf } from "./data.js";
+import { vraiVerre } from "./verre.js";
 import { environment, limestoneTexture, tileTexture, MAT, box, plant, woodTable, rug, wall, HEIGHT, std } from "./atelier/rooms.js";
 import { makeRenderer, setupXR, enterXR, xrSupported } from "./vr.js";
 
@@ -70,6 +71,7 @@ scene.add(hall);
 // meubles d'accompagnement
 rug(scene, -2.7, 0.9, 2.2, 1.6, "#b9ad9b", "#9f907b");
 rug(scene, 2.5, 0.9, 1.9, 1.6, "#d9cfbf", "#2f4f6f");
+if (byId["table-basse-zelie"]) rug(scene, -4.2, -2.5, 2.1, 1.5, "#ece6da", "#c9b79c"); // clair : le verre transparent se voit mieux
 plant(scene, -6.3, 3.3, 1.7, mats);
 plant(scene, 6.3, 3.3, 1.5, mats);
 plant(scene, -6.3, -5.4, 1.4, mats);
@@ -89,6 +91,7 @@ scene.add(sun, sun.target);
 const thick = (id) => (byId[id]?.model.thickness || 8) / 1000;
 const PLACES = {
   "table-hammamet": { pos: [0, 0, -1.7] },
+  "table-basse-zelie": { pos: [-4.2, 0.012, -2.5] },
   "table-basse-carthage": { pos: [-2.7, 0, 0.9], rot: 0.2 },
   "table-basse-medina": { pos: [2.5, 0, 0.9] },
   "echiquier-verre": { pos: [4.7, 0, -1.6], table: true },
@@ -97,6 +100,7 @@ const PLACES = {
   "tableau-portrait": { wall: -2.3, y: 1.62 },
   "tableau-carre": { wall: -0.3, y: 1.55 },
   "triptyque": { wall: 1.9, y: 1.6 },
+  "tableau-turban-dore": { pos: [0.85, 1.6, Z0 + 0.001] }, // mur du fond, éclairé et visible dès l'entrée
   "porte-battante": { pos: [-4.2, 0, Z0 - 0.05] },
   "porte-coulissante-applique": { pos: [-1.3, 0, Z0 + thick("porte-coulissante-applique") / 2 + 0.069] },
   "paroi-walk-in": { walkin: true },
@@ -137,6 +141,21 @@ function place(p, model) {
 }
 let extras = 0;
 
+/** Ombre d'un verre teinté : ses vitres couchées sur le sol le long des rayons du soleil. Deux vitres superposées donnent une ombre plus foncée. */
+function ombreDeVerre(racine, y) {
+  const d = sun.position.clone().sub(sun.target.position), a = d.x / d.y, b = d.z / d.y, part = 0.62; // part de la lumière qui vient du soleil
+  const couche = new THREE.Matrix4().set(1, -a, 0, a * y, 0, 0, 0, y, 0, -b, 1, b * y, 0, 0, 0, 1);
+  racine.traverse((o) => {
+    if (!o.isMesh || !/-teinte$/.test(o.material.name)) return;
+    const [r, v, bl] = o.material.userData.teinte.map((t) => 1 - part + part * t);
+    const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(r, v, bl), blending: THREE.MultiplyBlending, transparent: true, depthWrite: false, toneMapped: false }));
+    m.matrixAutoUpdate = false;
+    m.matrix.multiplyMatrices(couche, o.matrixWorld);
+    m.frustumCulled = false;
+    scene.add(m);
+  });
+}
+
 // ---------- Chargement ----------
 const loader = new GLTFLoader();
 const placed = [];
@@ -149,9 +168,11 @@ await Promise.all(list.map(async (p) => {
     if (!src) { const { buildGlbUrl } = await import("./glb.js"); src = await buildGlbUrl(p, sizeOf(p, p.defaultSize), motif(p.defaultMotif)); }
     const gltf = await loader.loadAsync(src);
     gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.product = p.id; } });
+    const verre = vraiVerre(gltf.scene, { reflets: 0.7 }); // sans effet sur le verre imprimé, opaque
     const g = place(p, gltf.scene);
     scene.add(g);
     g.updateMatrixWorld(true);
+    if (verre.nombre) ombreDeVerre(g, g.position.y + 0.0015);
     const b = new THREE.Box3().setFromObject(g);
     placed.push({ p, g, box: b, normal: new THREE.Vector3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)) });
   } catch (err) { console.error(p.id, err); }
@@ -174,7 +195,8 @@ let fly = null;
 function focus(entry) {
   const c = entry.box.getCenter(new THREE.Vector3());
   const size = entry.box.getSize(new THREE.Vector3());
-  const d = THREE.MathUtils.clamp(Math.max(size.x, size.y, size.z) * 1.45, 1.1, 3.2);
+  const recul = entry.p.placement === "wall" ? 1.7 : 1.45; // un tableau garde de l'air : la carte ne couvre pas son cadre
+  const d = THREE.MathUtils.clamp(Math.max(size.x, size.y, size.z) * recul, 1.1, 3.2);
   const to = c.clone().addScaledVector(entry.normal, d);
   to.y = THREE.MathUtils.clamp(c.y + 0.45, 1.15, 1.8);
   to.x = THREE.MathUtils.clamp(to.x, X0 + 0.4, X1 - 0.4);

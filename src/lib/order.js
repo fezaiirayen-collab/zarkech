@@ -1,6 +1,6 @@
 // Préparation de la commande : récapitulatif lisible, envoyé sur WhatsApp ou par e-mail.
 // Le format est aussi relu par l'administration (« Importer une commande »).
-import { product, motif, sizeOf, priceOf, formatPrice, settings, currency } from "./data.js";
+import { product, motif, imageUnique, verreTeinte, sizeOf, priceOf, formatPrice, settings, currency } from "./data.js";
 
 export function orderCode() {
   const d = new Date();
@@ -16,8 +16,8 @@ export function lineDetails(l) {
   const s = sizeOf(p, l.size);
   const m = l.perso ? { name: `Votre image${l.persoName ? ` (${l.persoName})` : ""}` } : motif(l.motif) || { name: l.motif };
   const sizeLabel = l.custom ? `Sur mesure ${l.custom.w} × ${l.custom.h} cm` : s.label;
-  const unit = l.custom ? null : priceOf(p, s.id);
-  return { p, s, m, sizeLabel, unit, total: unit == null ? null : unit * l.qty };
+  const unit = l.custom ? null : priceOf(p, s.id), unique = imageUnique(p); // image unique : le nom du produit suffit, sans motif
+  return { p, s, m, unique, sizeLabel, detail: unique ? sizeLabel : `${m.name}, ${sizeLabel}`, unit, total: unit == null ? null : unit * l.qty };
 }
 
 export function totals(lines) {
@@ -34,7 +34,7 @@ export function orderText(code, lines, customer, reception) {
   det.forEach((d, i) => {
     const l = lines[i];
     out.push(`${i + 1}) ${d.p.name}`);
-    out.push(`   Motif : ${d.m.name}`);
+    if (!d.unique) out.push(`   ${verreTeinte(d.p) ? "Finition" : "Motif"} : ${d.m.name}`);
     out.push(`   Taille : ${d.sizeLabel}`);
     if (l.options && l.options.pose) out.push("   Pose : oui");
     out.push(`   Quantité : ${l.qty}`);

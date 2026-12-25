@@ -1,6 +1,33 @@
 {
- "generated": "2026-12-21",
+ "generated": "2026-12-25",
  "products": {
+  "table-basse-zelie": {
+   "models": [
+    "110x60--ambre",
+    "110x60--leopard-ambre",
+    "110x60--leopard-clair"
+   ],
+   "images": {
+    "ambre": [
+     "studio",
+     "face",
+     "detail",
+     "scene"
+    ],
+    "leopard-ambre": [
+     "studio",
+     "face",
+     "detail",
+     "scene"
+    ],
+    "leopard-clair": [
+     "studio",
+     "face",
+     "detail",
+     "scene"
+    ]
+   }
+  },
   "table-basse-carthage": {
    "models": [
     "100x55--marbre-carrare",
@@ -436,6 +463,19 @@
     ]
    }
   },
+  "tableau-turban-dore": {
+   "models": [
+    "70x98--turban-dore"
+   ],
+   "images": {
+    "turban-dore": [
+     "studio",
+     "face",
+     "detail",
+     "scene"
+    ]
+   }
+  },
   "tableau-paysage": {
    "models": [
     "120x80--jasmin",
@@ -750,6 +790,7 @@
   }
  },
  "motifs": [
+  "ambre",
   "brume",
   "echecs-classique",
   "echecs-marbre",
@@ -757,6 +798,8 @@
   "echecs-noyer",
   "jasmin",
   "lagon",
+  "leopard-ambre",
+  "leopard-clair",
   "marbre-carrare",
   "marbre-noir",
   "marbre-vert",

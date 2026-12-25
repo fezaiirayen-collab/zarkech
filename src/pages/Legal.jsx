@@ -1,4 +1,4 @@
-import { settings } from "../lib/data.js";
+import { settings, service } from "../lib/data.js";
 
 export default function Legal() {
   const s = settings(), l = s.legal || {}, c = s.contact || {}, shop = s.shop || {};
@@ -14,7 +14,7 @@ export default function Legal() {
         <p>{l.host || "à préciser"}</p>
         </div></section>
         <section><h2>Données personnelles</h2><div>
-        <p>Le site ne crée pas de compte client. Votre panier, vos favoris, vos coordonnées de commande et les images que vous ajoutez sont enregistrés uniquement sur votre appareil, dans le stockage du navigateur. Vous pouvez les effacer à tout moment depuis les réglages de votre navigateur.</p>
+        <p>Votre panier, vos favoris, vos coordonnées de commande{service("customImage") ? ", les images que vous ajoutez" : ""} et votre compte, si vous en créez un, sont enregistrés uniquement sur votre appareil, dans le stockage du navigateur. Vous pouvez les effacer à tout moment depuis les réglages de votre navigateur.</p>
         <p>Quand vous envoyez une commande, le récapitulatif (produits, coordonnées, message) part par l'application que vous choisissez (WhatsApp, e-mail) ou par le formulaire en ligne s'il est activé. Il sert uniquement à traiter votre commande.</p>
         </div></section>
         <section><h2>Cookies</h2><div>

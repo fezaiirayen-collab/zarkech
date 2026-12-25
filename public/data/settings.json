@@ -44,7 +44,7 @@
       "text": "Sur devis."
     },
     "customImage": {
-      "enabled": true,
+      "enabled": false,
       "label": "Impression de votre image",
       "text": "Photo, logo ou motif : envoyez le fichier après votre demande."
     }

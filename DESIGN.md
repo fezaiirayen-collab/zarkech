@@ -5,7 +5,7 @@ Demande du client (21 décembre 2026) : un site et une application confortables 
 
 ## Trois règles
 1. **Une idée par bloc.** Un titre court, une image, une action. Si deux éléments disent la même chose, on en retire un.
-2. **Rien sur les photos.** Le texte est dessous ou à côté. Seule exception : la petite étiquette « Rendu 3D ».
+2. **Rien sur les photos.** Le texte est dessous ou à côté. Seules exceptions : les petites étiquettes « Rendu 3D » (image calculée) et « Montage » (vraie photo où un produit a été ajouté).
 3. **La couleur vient du verre.** L'interface est blanche, grise et noire ; le bleu verre ne sert qu'à l'action principale. Les motifs font le reste.
 
 ## Couleurs
@@ -46,14 +46,17 @@ Cartes et photos : 20px (24px sur ordinateur). Petites images et champs : 14px. 
 Largeur 1320px, marges 20 / 28 / 48px, écart entre cartes 12 / 16 / 24px, sections espacées de 44px (téléphone) ou 96px (ordinateur).
 
 ## Composants
-- **En-tête** : une seule rangée. Accueil sur téléphone : logo, recherche en pilule, menu. Autres pages : retour, titre qui apparaît au défilement, actions. Ordinateur : logo, cinq liens, recherche, favoris, panier.
+- **En-tête** : une seule rangée. Accueil sur téléphone : logo, recherche en pilule, compte, menu. Autres pages : retour, titre qui apparaît au défilement, recherche, compte, menu (fiche produit : partager, favori). Le compte est une icône seule, sans texte, juste à gauche du menu (demande du client, 22 décembre 2026). Ordinateur : logo, quatre liens, recherche, compte (un point quand on est connecté), favoris, panier. Téléphone : « Mon compte » aussi en tête du menu.
+- **Mon compte** : déconnecté, une carte avec deux onglets « Se connecter » et « Créer un compte » (centrée sur ordinateur) et la phrase qui dit que le compte reste sur l'appareil ; connecté, « Bonjour … », mes coordonnées, mes commandes, favoris et panier, puis « Supprimer mon compte de cet appareil » en lien discret. Pas de base de données pour le moment (choix du client, 22 décembre 2026).
 - **Onglets** (téléphone) : cinq icônes, coins du haut arrondis ; l'onglet actif passe en encre.
-- **À la une** : une phrase, un bouton, la photo du salon, six duos de motifs en pastilles rondes. Toucher un duo réimprime la photo.
+- **À la une** : une phrase, un bouton, la photo de salon blanc fournie par le client (22 décembre 2026), avec la table basse Carthage 120 × 65 cm devant le canapé et le triptyque 3 × 40 × 100 cm au mur, imprimés dans six duos de motifs en pastilles rondes. Toucher un duo réimprime la table et le triptyque ; la photo ouvre le salon dans ce duo. L'appareil de cette photo est à hauteur d'assise : la table y est vue de 50 cm plus haut que le reste de la pièce, pour montrer son plateau, et reste posée au même endroit du tapis (choix du client : garder une vraie photo et trouver le meilleur angle pour la table). Son reflet est atténué, comme avec un filtre polarisant. Images : `tools/une.mjs` (la table est le modèle 3D du produit, vue par un appareil réglé sur la photo), photo d'origine dans `tools/photo/fonds/`. Sur ordinateur, le cadre est large (1,45) pour garder la plante et la fenêtre.
 - **Raccourcis** (téléphone) : quatre icônes dans un rond clair.
 - **Rayons** : une carte claire par rayon, un nom, un produit. Les bords de la photo se fondent dans la carte.
-- **Carte produit** : photo, cœur, nom, nombre de motifs, prix s'il est saisi. Rien d'autre.
+- **Carte produit** : photo, cœur, nom, nombre de motifs, prix s'il est saisi. Rien d'autre. Pour un tableau à image unique, la taille remplace le nombre de motifs.
+- **Tableau à image unique** (« Turban doré », demande du client, 23 décembre 2026) : vendu avec sa seule image. Pas de ligne « Motif », pas de pastilles, taille écrite en texte ; l'image n'apparaît ni dans les filtres, ni sur la page Motifs. Verre imprimé au verso à surface légèrement mate, cadre doré fin. Ses quatre photos sont des prises de vue du fichier 3D validé par le client, y compris la vue de face.
 - **Annonce** : petite image, une phrase. Une seule par page.
 - **Pastilles** : une rangée qui défile ; la choisie est noire. Le bouton rond au bout ouvre les filtres et le tri.
+- **Verre teinté** (table « Zelie », demande du client, 25 décembre 2026) : la seule pièce transparente. Son choix s'appelle « Finition » et non « Motif » (Marron ambré, Léopard ambré, Léopard transparent) ; ses verres n'apparaissent ni dans les filtres, ni sur la page Motifs. En 3D et en VR, on voit vraiment au travers : deux vitres superposées donnent une teinte plus foncée. Sa visite VR se passe dans le salon de ses photos.
 - **Fiche** : grande photo, ligne d'icônes, choix, un bouton. Seule la description est ouverte, le reste se déplie.
 - **Façons de voir** (Photos, 3D, Chez moi, VR) : quatre icônes au trait de 28px, épaisseur 1,2, nom dessous. Une seule ligne, centrée, toujours juste sous la grande photo et visible sans défiler. Ni fond, ni cadre. La vue choisie passe en encre avec un trait court dessous.
 - **Vue 3D** : même cadre que la photo. La molette fait défiler la page ; on zoome avec les boutons ou en pinçant, jusqu'à un point où le produit reste reconnaissable. L'angle choisi est gardé quand on change de motif. Le produit tourne seul tant qu'on ne le touche pas.
@@ -67,7 +70,7 @@ Fichiers dans `public/assets/logo/`, redessinés en vectoriel d'après le fichie
 
 | Fichier | Usage |
 |---|---|
-| `logo.svg`, `logo-clair.svg` | logo officiel, symbole au-dessus du nom ; noir ou blanc : en-tête du site (46 px de haut sur téléphone, 62 px sur ordinateur, pour que le nom se lise), administration, image de partage |
+| `logo.svg`, `logo-clair.svg` | logo officiel, symbole au-dessus du nom ; noir ou blanc : en-tête du site (58 px de haut sur téléphone, où il n'est que sur l'accueil, dans un en-tête de 72 px ; 76 px sur ordinateur, dans un en-tête de 96 px) : le nom se lit et le logo tient sa place face au slogan (22 décembre 2026), administration, image de partage |
 | `symbole.svg`, `symbole-clair.svg` | symbole seul : icônes de l'application |
 | `logo-horizontal.svg`, `logo-horizontal-clair.svg` | symbole à gauche du nom, quand la hauteur manque : signature d'e-mail, devis. Pas sur le site : le client veut le nom sous le symbole, rien à droite (22 décembre 2026) |
 | `nom.svg`, `nom-clair.svg` | nom seul |
@@ -81,12 +84,14 @@ Calculées par `npm run photos` (studio photo virtuel, `tools/photo/`) à partir
 
 Style : murs à la chaux, sols en terre cuite, calcaire ou bois, olivier en pot, paille, lin, céramique ; soleil bas par une fenêtre ; appareil à l'horizontale, verticales droites ; une seule pièce vedette par image. Vues studio sur fond `#eef1f1`.
 
+Exception : la table « Zelie », en verre transparent, est photographiée dans Blender (`tools/blender/`), dans un salon à la chaux avec deux baies en arc, un tapis de laine claire et un olivier. Même fond studio, même lumière basse.
+
 De vraies photos peuvent les remplacer à tout moment depuis l'administration : même cadrage, même lumière du jour, mêmes matières.
 
 ## Mouvement
 - **Ouverture** : à la première ouverture de chaque visite, l'animation du client (faite avec Jitter) : le symbole apparaît seul, sans le petit nom dessous, glisse à gauche, puis « ZARKESH » s'écrit en grand lettre par lettre ; 2,6 s, puis un fondu. Un appui la passe. Dans le navigateur : une fois par visite, jamais dans un onglet ouvert depuis le site. Dans l'application installée : à chaque démarrage, et juste après l'installation (l'onglet devient alors la fenêtre de l'application sans se recharger). Elle joue aussi avec « Réduire les animations » (choix du client, 22 décembre 2026 : son téléphone a ce réglage) ; elle reste courte et un appui la passe. Jamais pour un robot. Fichier : `public/assets/ouverture.json`.
 - **Réimpression** : une barre verticale blanche, comme celles du logo, traverse la photo en 1,05 s et le nouveau motif apparaît derrière elle. C'est la seule animation marquante du site. Sur l'accueil, une seule démonstration, puis plus rien ne bouge.
-- **Vue 3D** : le produit tourne lentement sur lui-même (18° par seconde, comme ikea-vr), s'arrête dès qu'on le touche et repart 1,5 s après.
+- **Vue 3D** : le produit tourne lentement sur lui-même (18° par seconde), s'arrête dès qu'on le touche et repart 1,5 s après.
 - Feuilles et menus : 0,2 à 0,4 s.
 - « Réduire les animations » : pas de rotation automatique, le motif change d'un coup. Seule exception : l'animation d'ouverture.
 

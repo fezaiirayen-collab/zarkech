@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { Icon, styleOf } from "../components/ui.jsx";
 import Impression from "../components/Impression.jsx";
-import { products, categories, data, swatchStyle, service, settings } from "../lib/data.js";
+import { products, categories, motifsAuChoix, swatchStyle, service, settings } from "../lib/data.js";
 import { channels } from "../lib/order.js";
 
 export default function Craft() {
-  const motifs = data().catalogue.motifs;
+  const motifs = motifsAuChoix();
   const fams = [...new Set(motifs.map((m) => m.family))];
   const glass = categories().map((c) => [c.name, [...new Set(products().filter((p) => p.category === c.id).map((p) => (p.specs.find(([k]) => /plateau|verre/i.test(k)) || [])[1]).filter(Boolean))]]).filter(([, v]) => v.length);
   const svc = [service("pickup"), service("delivery"), service("installation"), service("customSize")].filter(Boolean);
@@ -52,7 +52,7 @@ export default function Craft() {
 
         <section><h2>Questions fréquentes</h2>
         <div className="plis">
-          <details><summary>Le verre imprimé est-il transparent ?<Icon name="chevron-down" /></summary><div className="contenu"><p>Non. L'impression couvre le verre : il devient coloré et opaque. C'est ce qui permet de l'utiliser pour une paroi de douche ou une porte sans voir à travers.</p></div></details>
+          <details><summary>Le verre imprimé est-il transparent ?<Icon name="chevron-down" /></summary><div className="contenu"><p>Non. L'impression couvre le verre : il devient coloré et opaque. C'est ce qui permet de l'utiliser pour une paroi de douche ou une porte sans voir à travers. La table basse Zelie fait exception : son verre teinté reste transparent, même avec le motif léopard.</p></div></details>
           <details><summary>Les couleurs à l'écran sont-elles exactes ?<Icon name="chevron-down" /></summary><div className="contenu"><p>Elles dépendent de votre écran, et les images du site sont des rendus 3D. Si une teinte précise compte pour vous, indiquez-le dans le message de commande.</p></div></details>
           <details><summary>Puis-je commander une taille qui n'est pas dans la liste ?<Icon name="chevron-down" /></summary><div className="contenu"><p>Si la fiche propose « Sur mesure », indiquez vos dimensions : le prix est confirmé avec la commande. Sinon, écrivez-nous depuis la page Contact.</p></div></details>
           <details><summary>Comment payer ?<Icon name="chevron-down" /></summary><div className="contenu"><p>Le site ne prend pas de paiement en ligne. Le prix et le règlement sont confirmés avec vous après l'envoi de la commande.</p></div></details>

@@ -18,13 +18,13 @@ Application React (Vite, React Router), publiée en fichiers statiques sur GitHu
 
 ## Product Purpose
 
-Vendre des produits en verre imprimé en couleurs. Toutes les pièces passent par une impression numérique qui rend le verre coloré et non transparent. Le site doit permettre de choisir un produit, un motif et une taille, de voir la pièce en photo, en 3D, chez soi en réalité augmentée et en VR, puis d'envoyer la commande.
+Vendre des produits en verre imprimé en couleurs. Les pièces passent par une impression numérique qui rend le verre coloré et non transparent (seule exception : la table basse « Zelie », en verre teinté transparent). Le site doit permettre de choisir un produit, un motif et une taille, de voir la pièce en photo, en 3D, chez soi en réalité augmentée et en VR, puis d'envoyer la commande.
 
 Succès : une commande complète (produit, motif, taille, coordonnées) arrive chez Zarkesh sans aller-retour pour préciser la demande.
 
 ## Positioning
 
-Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (marbres, zellige, Sidi Bou Saïd, jasmin, lagon, Sahara, margoum…) ou l'image du client. Chaque pièce se voit à taille réelle chez soi avant la commande (3D, réalité augmentée, VR).
+Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (marbres, zellige, Sidi Bou Saïd, jasmin, lagon, Sahara, margoum…). La table « Zelie » fait exception : verre ambré, ou motif léopard imprimé sur un verre qui reste transparent. Chaque pièce se voit à taille réelle chez soi avant la commande (3D, réalité augmentée, VR).
 
 ## Operating Context
 
@@ -39,7 +39,7 @@ Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (m
 - Fiche produit : images 2D, vue 3D à 360°, « Voir chez moi » (réalité augmentée), visite VR.
 - Page d'administration : produits, prix, motifs, catégories, coordonnées, services, suivi des commandes. Sans base de données : les modifications sont exportées en fichiers puis publiées. Pas de vraie connexion sécurisée tant qu'il n'y a pas de serveur.
 - Prix : saisis dans l'administration. Vides au départ → « Prix sur demande ». Aucun prix inventé.
-- Services affichés seulement s'ils sont activés dans l'administration : dimensions sur mesure (activé, sur devis), impression de l'image du client (activé), pose à domicile (désactivé tant que non confirmé), livraison (activé), retrait atelier (activé).
+- Services affichés seulement s'ils sont activés dans l'administration : dimensions sur mesure (activé, sur devis), impression de l'image du client (retirée du site par le client le 22 décembre 2026), pose à domicile (désactivé tant que non confirmé), livraison (activé), retrait atelier (activé).
 - Coordonnées (WhatsApp, téléphone, e-mail, adresse, horaires) : non fournies — à saisir dans l'administration.
 
 ## Brand Commitments
@@ -54,6 +54,8 @@ Le verre n'est pas transparent : il est imprimé en couleurs, avec des motifs (m
 ## Evidence on Hand
 
 - Aucune photo réelle des produits : les images sont des rendus calculés à partir des dimensions (studio photo virtuel), signalés « Rendu 3D », à remplacer par de vraies photos quand elles existent.
+- Tableau encadré « Turban doré » (23 décembre 2026) : vendu avec cette seule image, à la demande du client. Faits donnés par le client : image imprimée au verso du verre, touche légèrement mate, cadre doré. Largeur de 70 cm reprise de ses fichiers 3D ; la hauteur (98 cm) suit les proportions de l'image. L'épaisseur du verre, la profondeur du cadre et les attaches au dos du modèle 3D sont des estimations : elles ne sont pas annoncées sur la fiche. Le nom « Turban doré » est provisoire.
+- Table basse « Zelie » (25 décembre 2026) : ajoutée à la demande du client. Rectangulaire, verre trempé, marron ambré ; variante demandée : motif animalier en transparence. Mesures : 110 × 60 × 40 cm. L'épaisseur du verre et la largeur des pieds du modèle 3D sont des estimations : elles ne sont pas annoncées sur la fiche. Toutes ses photos sont calculées (Blender) et signalées « Rendu 3D ». Le motif léopard est un dessin original de Zarkesh.
 - Aucun avis client, chiffre, délai de fabrication, garantie ou tarif fourni : rien de tout cela n'est inventé sur le site.
 - Maquette mobile du client (écrans Accueil, Fiche produit, Voir chez moi, Panier) : structure reprise pour la version application.
 

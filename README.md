@@ -1,6 +1,6 @@
 # Zarkesh — site de verre imprimé en couleurs
 
-Boutique en ligne pour les produits en verre imprimé de Zarkesh : tables, séparations de douche, portes, tableaux muraux et échiquiers. L'impression numérique rend le verre coloré et opaque.
+Boutique en ligne pour les produits en verre imprimé de Zarkesh : tables, séparations de douche, portes, tableaux muraux et échiquiers. L'impression numérique rend le verre coloré et opaque. Une exception : la table basse « Zelie », en verre teinté qui laisse passer la lumière.
 
 Sur ordinateur, c'est un site web. Sur téléphone, c'est une **application** (onglets, installation sur l'écran d'accueil, fonctionnement hors connexion). Le site est une application **React** (Vite, React Router) publiée en fichiers statiques.
 
@@ -8,15 +8,16 @@ Sur ordinateur, c'est un site web. Sur téléphone, c'est une **application** (o
 
 | Page | Rôle |
 |---|---|
-| Accueil (`/`) | Une photo où toucher un duo de motifs réimprime la table et le triptyque, quatre raccourcis, les rayons, quelques produits, votre image, trois pièces, étapes de commande |
+| Accueil (`/`) | Une photo de salon (fournie par Zarkesh) où toucher un duo de motifs réimprime la table et le triptyque, quatre raccourcis, les rayons, quelques produits, trois pièces, étapes de commande |
 | Produits (`/boutique`) | Une rangée de rayons, un bouton pour filtrer par motif et trier, recherche |
-| Fiche produit (`/produit/…`) | Photos (en plein écran, avec zoom), **3D à 360°**, **Chez moi** (réalité augmentée à taille réelle), **visite VR** ; motif, taille, sur mesure, votre image ; le même motif sur d'autres produits |
+| Fiche produit (`/produit/…`) | Photos (en plein écran, avec zoom), **3D à 360°**, **Chez moi** (réalité augmentée à taille réelle), **visite VR** ; motif, taille, sur mesure ; le même motif sur d'autres produits |
 | Pièces (`/pieces`) | Salon, salle à manger, salle de bain, entrée, chambre, bureau, coin jeu : changer le motif, toucher un repère pour voir le produit |
 | Motifs (`/motifs`) | Tous les motifs en grille, une famille à la fois si on le souhaite |
-| Votre image (`/personnaliser`) | Le client ajoute sa photo et voit l'aperçu sur le produit |
+| Votre image (`/personnaliser`) | Retirée du site le 22 décembre 2026 : le service « Votre image » est coupé dans les réglages (interrupteur dans l'administration), l'adresse mène à la boutique. Le code reste en place pour la remettre un jour |
 | Showroom VR (`/showroom`) | Tous les produits à taille réelle dans une salle, visitable avec un casque VR |
 | Conseils (`/conseils`) | Mesurer une douche, une porte, un mur, avec schémas |
 | Favoris, Panier | Gardés sur l'appareil du client ; le panier envoie la commande sur WhatsApp, par e-mail ou vers un formulaire en ligne |
+| Mon compte (`/compte`) | Se connecter ou créer un compte. Pas de base de données pour le moment : le compte est gardé sur l'appareil, et la page le dit. Le mot de passe n'est jamais enregistré, seulement son empreinte (PBKDF2). Coordonnées qui remplissent la commande, commandes envoyées, favoris et panier. Tout passe par `src/lib/compte.js` : c'est le seul fichier à changer pour de vrais comptes en ligne |
 | Contact, Impression et entretien, Mentions légales, Conditions de vente | Remplis à partir des paramètres |
 | **Administration** (`/admin/`) | Produits, prix, motifs, catégories, coordonnées, services, conditions de vente, suivi des commandes, publication |
 
@@ -52,7 +53,7 @@ Puis ouvrez http://127.0.0.1:8080/zarkech/. Deux vérifications automatiques, ap
 
 ```
 node tools/check.mjs       # chaque page, téléphone et ordinateur : erreurs, débordements, images cassées
-node tools/parcours.mjs    # acheter, chercher, filtrer, 3D, VR, votre image, administration, hors connexion
+node tools/parcours.mjs    # acheter, chercher, filtrer, 3D, VR, compte client, aucune trace de « Votre image », administration, hors connexion
 ```
 
 Les captures sont dans `.impeccable/review/`.
@@ -83,9 +84,35 @@ npm run photos -- --only=scenes,studio --product=triptyque    # un produit
 npm run photos -- --only=scenes,studio --motif=zellige        # un motif, sur tous les produits
 npm run identite                                              # icônes et image de partage, d'après le logo
 node tools/ouverture.mjs ~/Downloads/Scene.json               # animation d'ouverture exportée de Jitter : retire le filigrane, allège le logo
+node tools/une.mjs                                            # photo de l'accueil : la table et le triptyque posés dans le salon fourni, une image par duo
+node tools/cadre.mjs                                          # tableaux encadrés : leur fichier 3D, d'après l'image imprimée
 ```
 
-Il faut une carte graphique récente et une connexion. Un produit ajouté dans l'administration fonctionne aussitôt (la 3D est fabriquée dans le navigateur) ; pour une mise en situation, ajoutez son plateau dans `tools/photo/studio.js`, ou une vraie photo dans l'administration.
+### La table « Zelie », calculée dans Blender
+
+Le studio photo du site est fait pour un verre opaque. Le verre transparent demande un calcul de lumière complet : la table « Zelie », ses photos et sa pièce VR viennent donc de [Blender](https://www.blender.org) 5.3 (gratuit). Tout est construit par les scripts de `tools/blender/` ; aucune image ni aucun modèle extérieur n'est utilisé. Dans chaque commande, `blender` est le chemin du programme.
+
+```
+blender --background --factory-startup --python tools/blender/exporter.py                    # fichiers 3D, un par verre
+blender --background --factory-startup --python tools/blender/rendus.py -- DOSSIER           # photos en PNG, environ 2 heures
+node tools/zelie.mjs DOSSIER                                                                 # images du site et vignettes des verres
+blender --background --factory-startup --python tools/blender/cuisson.py -- AUTRE_DOSSIER    # pièce VR, environ 15 minutes
+```
+
+- `zelie.py` : la table (mesures, verres, finitions) ; `leopard.py` : le motif léopard, dessiné par calcul ; `salon.py` : le salon.
+- Une image déjà calculée n'est pas refaite : effacez-la du dossier pour la recalculer.
+- Dans le catalogue, un produit de type `table-verre` est en verre teinté : `src/lib/verre.js` donne à ses vitres leur vraie transparence en 3D et en VR. `"salon": "zelie"` lui donne sa propre pièce VR (`public/assets/salons/zelie/`).
+
+### Ajouter un tableau vendu avec sa seule image
+
+Le tableau « Turban doré » n'a ni choix de motif, ni choix de taille : son image n'apparaît nulle part ailleurs sur le site. Pour en ajouter un autre sur ce modèle :
+
+1. Enregistrez l'image, sans son cadre, dans `tools/photo/fonds/<motif>.jpg` (environ 2000 px de haut).
+2. Dans `public/data/catalogue.json`, copiez le motif `turban-dore` et le produit `tableau-turban-dore`, puis changez les identifiants, les textes et la taille. C'est `"unique": true` sur le motif qui retire le choix.
+3. Lancez `node tools/cadre.mjs --product=<produit>`, puis les photos avec `npm run photos -- --only=scenes,studio --product=<produit>`. Pour la photo dans une pièce, ajoutez d'abord son plateau dans `tools/photo/studio.js`.
+4. Donnez-lui sa place dans le showroom : une ligne dans `PLACES`, au début de `src/lib/showroom3d.js`.
+
+Il faut une carte graphique récente et une connexion ; ne mettez pas l'ordinateur en veille pendant le calcul. Un produit ajouté dans l'administration fonctionne aussitôt (la 3D est fabriquée dans le navigateur) ; pour une mise en situation, ajoutez son plateau dans `tools/photo/studio.js`, ou une vraie photo dans l'administration.
 
 ## Mettre en ligne (GitHub Pages)
 
@@ -120,9 +147,10 @@ Zarkech/
   public/                copié tel quel dans le site publié
     admin/, js/, css/    administration (page statique)
     data/                catalogue.json, settings.json, assets.json (inventaire généré)
-    assets/              logo, photos, modèles 3D, tirages, motifs, icônes
+    assets/              logo, photos, modèles 3D, tirages, motifs, pièces VR (salons), icônes
     manifest.webmanifest, sw.js   application installable et hors connexion
-  tools/                 generate.mjs (3D), photos.mjs et photo/ (studio photo), identite.mjs (icônes),
+  tools/                 generate.mjs (3D), photos.mjs et photo/ (studio photo), identite.mjs (icônes), cadre.mjs (tableaux encadrés),
+                         blender/ et zelie.mjs (table en verre teinté et son salon),
                          postbuild.mjs (pages pré-écrites), serve.mjs, check.mjs, parcours.mjs
   DESIGN.md              système visuel et règles du logo
   PRODUCT.md             faits sur l'activité et décisions
@@ -140,4 +168,4 @@ Supabase ou Firebase conviennent bien à un site statique comme celui-ci.
 
 ## Crédits
 
-Logo : fourni par Zarkesh, vectorisé d'après le fichier d'origine. Motifs, modèles 3D, décors et photos : générés par le code du projet, sans image ni modèle extérieurs. Calcul de lumière des photos : [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) (MIT). Interface : [React](https://react.dev) et [Vite](https://vite.dev) (MIT). Affichage 3D et réalité augmentée : [model-viewer](https://modelviewer.dev) (Apache 2.0). Scène d'accueil, VR, showroom et générateur : [three.js](https://threejs.org) (MIT). Police : Plus Jakarta Sans (SIL Open Font License).
+Logo : fourni par Zarkesh, vectorisé d'après le fichier d'origine. Motifs, modèles 3D, décors et photos : générés par le code du projet, sans image ni modèle extérieurs, sauf la photo de salon de l'accueil et l'image du tableau « Turban doré », fournies par Zarkesh (`tools/photo/fonds/`). Calcul de lumière des photos : [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) (MIT). Interface : [React](https://react.dev) et [Vite](https://vite.dev) (MIT). Affichage 3D et réalité augmentée : [model-viewer](https://modelviewer.dev) (Apache 2.0). Scène d'accueil, VR, showroom et générateur : [three.js](https://threejs.org) (MIT). Police : Plus Jakarta Sans (SIL Open Font License).
