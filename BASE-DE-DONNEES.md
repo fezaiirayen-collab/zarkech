@@ -33,9 +33,9 @@ Pour retirer un accès, supprimez le document. Personne ne peut devenir gérant 
 
 ## Réglages dans la console Firebase
 
-- **Authentication, Sign-in method** : e-mail et mot de passe, Google, téléphone.
+- **Authentication, Sign-in method** : e-mail et mot de passe, Google, téléphone (activés le 25 décembre 2026). L'adresse d'assistance montrée par Google se change dans Project settings.
 - **Authentication, Settings, Authorized domains** : `fezaiirayen-collab.github.io`, et votre nom de domaine si vous en prenez un.
-- **SMS** : l'envoi réel demande la formule Blaze (paiement à l'usage). Dans Settings, SMS region policy, n'autorisez que les pays utiles (Tunisie) pour éviter les abus.
+- **SMS** : sans compte de facturation, la console annonce au plus 10 SMS par jour ; au-delà, il faut la formule Blaze (paiement à l'usage). Dans Settings, SMS region policy, seule la Tunisie est autorisée, pour éviter les abus.
 
 ## Fichiers
 

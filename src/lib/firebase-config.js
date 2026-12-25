@@ -3,11 +3,11 @@
 // « npm run build » s'arrête si les deux fichiers diffèrent.
 export const firebaseConfig = {
   projectId: "zarkesh-67d38",
-  appId: "",
-  apiKey: "",
+  appId: "1:1037902414210:web:aecdafc4e8e5afb0914f9b",
+  apiKey: "AIzaSyDsp8bZcFH66k0dupP-shX-OYgc5aKPD88",
   authDomain: "zarkesh-67d38.firebaseapp.com",
   storageBucket: "zarkesh-67d38.firebasestorage.app",
-  messagingSenderId: "",
+  messagingSenderId: "1037902414210",
 };
 
 // Essais en local avec les émulateurs (npm run emulateurs) : dans la console du navigateur, localStorage.setItem("zk-emulateurs", "1")
