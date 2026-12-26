@@ -4,16 +4,16 @@ import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard.jsx";
 import { Icon } from "../components/ui.jsx";
 import { categories, product, cardImage } from "../lib/data.js";
-import { useFavorites } from "../hooks.js";
+import { useCompte, useFavorites } from "../hooks.js";
 
 export default function Favorites() {
-  const list = [...useFavorites()].map(product).filter(Boolean), [view, setView] = useState("tout"), [cat, setCat] = useState("");
+  const list = [...useFavorites()].map(product).filter(Boolean), [view, setView] = useState("tout"), [cat, setCat] = useState(""), moi = useCompte();
   const groups = categories().map((c) => ({ c, l: list.filter((p) => p.category === c.id) })).filter((g) => g.l.length), shown = cat ? list.filter((p) => p.category === cat) : list;
   return (
     <div className="container">
       <header className="page-head" style={{ marginBottom: 24 }}>
         <h1 className="t-h1">Favoris</h1>
-        {list.length > 0 && <p className="muted num">{list.length} produit{list.length > 1 ? "s" : ""}, gardé{list.length > 1 ? "s" : ""} sur cet appareil</p>}
+        {list.length > 0 && <p className="muted num">{list.length} produit{list.length > 1 ? "s" : ""}, gardé{list.length > 1 ? "s" : ""} {moi ? "dans votre compte" : "sur cet appareil"}</p>}
       </header>
       {!list.length ? (
         <div className="vide">

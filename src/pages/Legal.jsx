@@ -14,17 +14,19 @@ export default function Legal() {
         <p>{l.host || "à préciser"}</p>
         </div></section>
         <section><h2>Données personnelles</h2><div>
-        <p>Votre panier, vos favoris, vos coordonnées de commande{service("customImage") ? ", les images que vous ajoutez" : ""} et votre compte, si vous en créez un, sont enregistrés uniquement sur votre appareil, dans le stockage du navigateur. Vous pouvez les effacer à tout moment depuis les réglages de votre navigateur.</p>
-        <p>Quand vous envoyez une commande, le récapitulatif (produits, coordonnées, message) part par l'application que vous choisissez (WhatsApp, e-mail) ou par le formulaire en ligne s'il est activé. Il sert uniquement à traiter votre commande.</p>
+        <p>Votre panier{service("customImage") ? " et les images que vous ajoutez" : ""} reste{service("customImage") ? "nt" : ""} sur votre appareil, dans le stockage du navigateur. Sans compte, vos favoris et vos coordonnées de commande y restent aussi.</p>
+        <p>Si vous créez un compte, votre nom, votre téléphone, votre e-mail, votre adresse et vos favoris sont enregistrés dans la base de données du site, hébergée par Google (Firebase). Votre mot de passe est géré par Google : Zarkesh ne le voit jamais. Vous pouvez modifier vos coordonnées ou supprimer votre compte à tout moment dans « Mon compte ».</p>
+        <p>Quand vous envoyez une commande, le récapitulatif (produits, coordonnées, message) est enregistré dans cette base et sert uniquement à la traiter. Si vous choisissez WhatsApp ou l'e-mail, il part aussi par cette application. Les commandes envoyées sont conservées même si vous supprimez votre compte ; écrivez-nous pour demander leur effacement.</p>
+        <p>La connexion par téléphone utilise reCAPTCHA, un service de Google, pour écarter les robots.</p>
         </div></section>
         <section><h2>Cookies</h2><div>
-        <p>Le site n'utilise ni cookie publicitaire ni outil de mesure d'audience. Les polices de caractères et la visionneuse 3D sont chargées depuis Google Fonts et jsDelivr.</p>
+        <p>Le site n'utilise ni cookie publicitaire ni outil de mesure d'audience. Les polices de caractères et la visionneuse 3D sont chargées depuis Google Fonts et jsDelivr. La connexion à un compte utilise les services de Google (Firebase).</p>
         </div></section>
         <section><h2>Images</h2><div>
         <p>Les images des produits sont des rendus 3D réalisés à partir des dimensions des produits. Les couleurs affichées dépendent de votre écran.</p>
         </div></section>
         <section><h2>Crédits techniques</h2><div>
-        <p>Interface : React (licence MIT). Affichage 3D et réalité augmentée : model-viewer (Google, licence Apache 2.0). Scène d'accueil, VR et showroom : three.js (licence MIT). Police : Plus Jakarta Sans (licence SIL Open Font).</p>
+        <p>Interface : React (licence MIT). Affichage 3D et réalité augmentée : model-viewer (Google, licence Apache 2.0). Scène d'accueil, VR et showroom : three.js (licence MIT). Comptes et base de données : Firebase (Google, licence Apache 2.0). Police : Plus Jakarta Sans (licence SIL Open Font).</p>
         </div></section>
       </div>
     </div>

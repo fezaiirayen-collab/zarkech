@@ -16,16 +16,16 @@ Sur ordinateur, c'est un site web. Sur téléphone, c'est une **application** (o
 | Votre image (`/personnaliser`) | Retirée du site le 22 décembre 2026 : le service « Votre image » est coupé dans les réglages (interrupteur dans l'administration), l'adresse mène à la boutique. Le code reste en place pour la remettre un jour |
 | Showroom VR (`/showroom`) | Tous les produits à taille réelle dans une salle, visitable avec un casque VR |
 | Conseils (`/conseils`) | Mesurer une douche, une porte, un mur, avec schémas |
-| Favoris, Panier | Gardés sur l'appareil du client ; le panier envoie la commande sur WhatsApp, par e-mail ou vers un formulaire en ligne |
-| Mon compte (`/compte`) | Se connecter ou créer un compte. Pas de base de données pour le moment : le compte est gardé sur l'appareil, et la page le dit. Le mot de passe n'est jamais enregistré, seulement son empreinte (PBKDF2). Coordonnées qui remplissent la commande, commandes envoyées, favoris et panier. Tout passe par `src/lib/compte.js` : c'est le seul fichier à changer pour de vrais comptes en ligne |
+| Favoris, Panier | Le panier reste sur l'appareil du client ; la commande est enregistrée dans la base, et au choix envoyée sur WhatsApp ou par e-mail |
+| Mon compte (`/compte`) | Connexion par Google, par téléphone (SMS) ou par e-mail. Coordonnées qui remplissent la commande, commandes suivies en direct, favoris, retrouvés sur tous les appareils (Firebase, voir [BASE-DE-DONNEES.md](BASE-DE-DONNEES.md)) |
 | Contact, Impression et entretien, Mentions légales, Conditions de vente | Remplis à partir des paramètres |
-| **Administration** (`/admin/`) | Produits, prix, motifs, catégories, coordonnées, services, conditions de vente, suivi des commandes, publication |
+| **Administration** (`/admin/`) | Produits, prix, motifs, catégories, coordonnées, services, conditions de vente, suivi des commandes, clients, publication. Réservée au gérant connecté |
 
 ## À faire avant la mise en ligne
 
 Tout se fait dans l'administration (`/admin/`) :
 
-1. **Coordonnées** (Paramètres) : numéro WhatsApp, e-mail, adresse et horaires de l'atelier. Sans WhatsApp ni e-mail, le panier ne peut pas envoyer de commande.
+1. **Coordonnées** (Paramètres) : numéro WhatsApp, e-mail, adresse et horaires de l'atelier. Les commandes arrivent dans l'administration même sans eux, mais les clients n'ont alors aucun moyen de vous joindre.
 2. **Prix** (Produits et prix) : un prix par taille, en DT. Un prix vide affiche « Prix sur demande ».
 3. **À vérifier** : les caractéristiques de chaque produit (épaisseurs, verre trempé), les services (retrait gratuit, livraison, pose, sur mesure), le texte « ce qui se passe après l'envoi », les mentions légales.
 4. **Conditions de vente** (Paramètres) : paiement, délais, retrait, livraison, retours. La page apparaît quand le texte est rempli.
@@ -53,18 +53,19 @@ Puis ouvrez http://127.0.0.1:8080/zarkech/. Deux vérifications automatiques, ap
 
 ```
 node tools/check.mjs       # chaque page, téléphone et ordinateur : erreurs, débordements, images cassées
-node tools/parcours.mjs    # acheter, chercher, filtrer, 3D, VR, compte client, aucune trace de « Votre image », administration, hors connexion
+npm run parcours           # avec les émulateurs Firebase (Java 25) : acheter, chercher, filtrer, 3D, VR, compte client, aucune trace de « Votre image », administration, hors connexion
 ```
 
 Les captures sont dans `.impeccable/review/`.
 
-## L'administration, sans base de données
+## L'administration
 
+- Réservée au gérant : connexion obligatoire, accès ouvert dans la console Firebase ([BASE-DE-DONNEES.md](BASE-DE-DONNEES.md)).
 - Vos modifications forment un **brouillon** gardé dans le navigateur de l'ordinateur où vous les faites.
 - **Aperçu du site** : montre le site avec le brouillon, dans ce navigateur seulement.
-- **Publier** : télécharge un `.zip` (dossier `data/` + vos photos et motifs). Décompressez-le dans `public/`, en remplaçant les fichiers, puis mettez le site en ligne.
-- **Commandes** : elles arrivent sur WhatsApp ou par e-mail. Collez le message reçu dans « Commandes » pour suivre la commande (statut, notes). Elles restent dans ce navigateur : exportez-les en CSV régulièrement.
-- La page n'a pas de mot de passe : elle ne modifie rien en ligne par elle-même. Une vraie connexion viendra avec la base de données.
+- **Publier** : envoie le brouillon dans la base de données. Le site change aussitôt, photos comprises.
+- **Commandes** : celles du site arrivent en direct. Le statut que vous choisissez s'affiche dans le compte du client ; vos notes restent internes. Collez un message pour ajouter une commande reçue autrement.
+- **Clients** : les comptes créés sur le site.
 
 ## Fichiers 3D et photos
 
@@ -156,15 +157,9 @@ Zarkech/
   PRODUCT.md             faits sur l'activité et décisions
 ```
 
-## Ajouter une base de données plus tard
+## Base de données
 
-Le site est prêt à la recevoir à trois endroits :
-
-- `src/lib/data.js` (et sa copie `public/js/data.js`, utilisée par l'administration) : lecture du catalogue et des paramètres ;
-- `src/lib/order.js` (`postOrder`) : enregistrement des commandes ;
-- `public/js/admin/admin.js` (`load`, `save`, commandes) : écriture.
-
-Supabase ou Firebase conviennent bien à un site statique comme celui-ci.
+Firebase Authentication et Cloud Firestore, projet `zarkesh-67d38`. Structure, accès du gérant, règles de sécurité et essais : [BASE-DE-DONNEES.md](BASE-DE-DONNEES.md).
 
 ## Crédits
 

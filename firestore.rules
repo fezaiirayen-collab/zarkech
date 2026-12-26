@@ -1,0 +1,201 @@
+rules_version = '2';
+
+// ===============================================================
+// Modèle de données (détails et exemples : BASE-DE-DONNEES.md)
+// ===============================================================
+//
+// site/{catalogue|settings}   version publiée, lue par le site (une seule lecture par document)
+//   json: string (requis, 900 000 caractères au plus), version: int (requis, +1 à chaque publication),
+//   updatedAt: timestamp (requis), updatedBy: string (requis, uid du gérant)
+// categories/{id}   id, name, short, description: string ; ordre: int
+// motifs/{id}       id, name, family: string ; colors: list ; type, image, color: string ; unique: bool ; ordre: int
+// products/{id}     fiche complète (voir champsProduit) ; ordre: int
+// images/{id}       photos ajoutées par le gérant : path: string, type: string, data: bytes (900 Ko au plus), createdAt: timestamp
+// users/{uid}       coordonnées du client : name, phone, email, city, address, reception: string ;
+//                   favoris: list d'identifiants ; createdAt (immuable), updatedAt: timestamp
+// orders/{code}     code: string (immuable) ; uid: string ou null (immuable) ; status: string ; channel: string ;
+//                   customer: map ; reception: string ; items: list de map ; total: number ou null ;
+//                   text: string (facultatif, commande collée par le gérant) ; createdAt, updatedAt: timestamp
+// orderNotes/{code} notes internes, jamais visibles par le client : text: string ; updatedAt: timestamp
+// admins/{uid}      présence du document = accès à l'administration. Créé uniquement dans la console Firebase.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Fonctions communes ----------
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; }
+    function isAdmin() { return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function texte(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function texteOption(d, champ, max) { return !(champ in d) || texte(d[champ], 0, max); }
+    function identifiant(v) { return v is string && v.matches('^[a-z0-9][a-z0-9-]{0,79}$'); }
+    function maintenant(v) { return v == request.time; }
+
+    // ---------- Contenu du site ----------
+    function isValidSite(d) {
+      return d.keys().hasAll(['json', 'version', 'updatedAt', 'updatedBy'])
+        && d.keys().hasOnly(['json', 'version', 'updatedAt', 'updatedBy'])
+        && texte(d.json, 2, 900000)
+        && d.version is int && d.version >= 1
+        && maintenant(d.updatedAt)
+        && d.updatedBy == request.auth.uid;
+    }
+    function isValidCategory(d, id) {
+      return d.keys().hasAll(['id', 'name', 'ordre'])
+        && d.keys().hasOnly(['id', 'name', 'short', 'description', 'ordre'])
+        && identifiant(id) && d.id == id && texte(d.name, 1, 120)
+        && texteOption(d, 'short', 60) && texteOption(d, 'description', 1000)
+        && d.ordre is int && d.ordre >= 0;
+    }
+    function isValidMotif(d, id) {
+      return d.keys().hasAll(['id', 'name', 'ordre'])
+        && d.keys().hasOnly(['id', 'name', 'family', 'colors', 'type', 'image', 'color', 'unique', 'ordre'])
+        && identifiant(id) && d.id == id && texte(d.name, 1, 120)
+        && texteOption(d, 'family', 80) && texteOption(d, 'image', 300) && texteOption(d, 'color', 20)
+        && (!('type' in d) || d.type in ['color', 'image'])
+        && (!('colors' in d) || (d.colors is list && d.colors.size() <= 10))
+        && (!('unique' in d) || d.unique is bool)
+        && d.ordre is int && d.ordre >= 0;
+    }
+    function champsProduit() {
+      return ['id', 'category', 'name', 'short', 'description', 'model', 'placement', 'room', 'salon', 'sizes', 'defaultSize',
+        'motifs', 'defaultMotif', 'customImage', 'customSize', 'installable', 'specs', 'care', 'featured', 'visible', 'photos', 'ordre'];
+    }
+    function isValidProduct(d, id) {
+      return d.keys().hasAll(['id', 'category', 'name', 'model', 'sizes', 'motifs', 'ordre'])
+        && d.keys().hasOnly(champsProduit())
+        && identifiant(id) && d.id == id && texte(d.name, 1, 160) && texte(d.category, 1, 80)
+        && texteOption(d, 'short', 300) && texteOption(d, 'description', 5000) && texteOption(d, 'care', 3000)
+        && d.model is map && d.model.keys().size() <= 20
+        && d.sizes is list && d.sizes.size() >= 1 && d.sizes.size() <= 40
+        && d.motifs is list && d.motifs.size() >= 1 && d.motifs.size() <= 200
+        && (!('specs' in d) || (d.specs is list && d.specs.size() <= 60))
+        && (!('photos' in d) || (d.photos is list && d.photos.size() <= 40))
+        && (!('visible' in d) || d.visible is bool)
+        && (!('featured' in d) || d.featured is bool)
+        && d.ordre is int && d.ordre >= 0;
+    }
+    function isValidImage(d) {
+      return d.keys().hasAll(['path', 'type', 'data', 'createdAt'])
+        && d.keys().hasOnly(['path', 'type', 'data', 'createdAt'])
+        && d.path is string && d.path.matches('^assets/uploads/(products|motifs)/[a-zA-Z0-9/_.-]{1,200}$')
+        && d.type in ['image/jpeg', 'image/webp', 'image/png']
+        && d.data is bytes && d.data.size() > 0 && d.data.size() <= 900000
+        && maintenant(d.createdAt);
+    }
+
+    // version publiée : publique, comme les fichiers data/*.json du site
+    match /site/{nom} {
+      allow read: if nom in ['catalogue', 'settings'];
+      allow create: if isAdmin() && nom in ['catalogue', 'settings'] && isValidSite(request.resource.data) && request.resource.data.version == 1;
+      allow update: if isAdmin() && nom in ['catalogue', 'settings'] && isValidSite(request.resource.data)
+        && request.resource.data.version == resource.data.version + 1;
+    }
+    // photos des produits et des motifs : lecture publique à l'unité, liste réservée au gérant
+    match /images/{id} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidImage(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    // fiches de travail : le site n'en a pas besoin, elles contiennent aussi les produits masqués
+    match /categories/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidCategory(request.resource.data, id);
+    }
+    match /motifs/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidMotif(request.resource.data, id);
+    }
+    match /products/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidProduct(request.resource.data, id);
+    }
+
+    // ---------- Clients ----------
+    function isValidUser(d) {
+      return d.keys().hasAll(['name', 'phone', 'email', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['name', 'phone', 'email', 'city', 'address', 'reception', 'favoris', 'createdAt', 'updatedAt'])
+        && texte(d.name, 0, 100) && texte(d.phone, 0, 30) && texte(d.email, 0, 200)
+        && texteOption(d, 'city', 100) && texteOption(d, 'address', 300)
+        && (!('reception' in d) || d.reception in ['', 'pickup', 'delivery'])
+        && (!('favoris' in d) || (d.favoris is list && d.favoris.size() <= 100 && d.favoris.join(' ').size() <= 8200 && d.favoris.join(' ').matches('^[a-z0-9 -]*$')))
+        && d.createdAt is timestamp && maintenant(d.updatedAt);
+    }
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && maintenant(request.resource.data.createdAt);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(userId);
+    }
+
+    // ---------- Commandes ----------
+    function statuts() { return ['nouvelle', 'confirmee', 'production', 'prete', 'livree', 'annulee']; }
+    function montant(v) { return v == null || (v is number && v >= 0 && v <= 10000000); }
+    function isValidCustomer(c) {
+      return c is map && c.keys().hasAll(['name', 'phone'])
+        && c.keys().hasOnly(['name', 'phone', 'city', 'address', 'email', 'message'])
+        && texte(c.name, 0, 100) && texte(c.phone, 0, 40)
+        && texteOption(c, 'city', 100) && texteOption(c, 'address', 300) && texteOption(c, 'email', 200) && texteOption(c, 'message', 2000);
+    }
+    // Chaque article est vérifié ; les règles n'ont pas de boucle, d'où la liste (10 articles différents au plus).
+    // Écrit court exprès : Firestore refuse une requête au-delà de 1 000 opérations. Une addition échoue quand l'un
+    // des champs n'a pas le bon type : elle vérifie donc le type et la taille de plusieurs champs à la fois.
+    function article(a) {
+      return a.size() == 7 && (a.name + a.motif + a.size + a.product + a.option).size() <= 500
+        && a.qty > 0 && a.price >= 0 && a.qty + a.price < 10000000;
+    }
+    function isValidItems(l) {
+      let n = l.size();
+      return l is list && n <= 10
+        && (n < 1 || article(l[0])) && (n < 2 || article(l[1])) && (n < 3 || article(l[2])) && (n < 4 || article(l[3])) && (n < 5 || article(l[4]))
+        && (n < 6 || article(l[5])) && (n < 7 || article(l[6])) && (n < 8 || article(l[7])) && (n < 9 || article(l[8])) && (n < 10 || article(l[9]));
+    }
+    function isValidOrder(d, code) {
+      return d.keys().hasAll(['code', 'uid', 'status', 'channel', 'customer', 'reception', 'items', 'total', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['code', 'uid', 'status', 'channel', 'customer', 'reception', 'items', 'total', 'text', 'createdAt', 'updatedAt'])
+        && code.matches('^ZK-[A-Z0-9]{6}-[A-Z0-9]{4,6}$') && d.code == code
+        && d.status in statuts()
+        && d.channel in ['site', 'whatsapp', 'email', 'manuel']
+        && isValidCustomer(d.customer) && texte(d.reception, 0, 120) && isValidItems(d.items)
+        && montant(d.total) && texteOption(d, 'text', 10000)
+        && d.createdAt is timestamp && maintenant(d.updatedAt);
+    }
+    // un client (connecté ou non) envoie une commande neuve, à son nom seulement
+    function commandeClient(d) {
+      return d.status == 'nouvelle' && d.channel in ['site', 'whatsapp', 'email'] && !('text' in d)
+        && maintenant(d.createdAt) && d.items.size() >= 1
+        && d.customer.name.size() >= 2 && d.customer.phone.size() >= 8
+        && (isAuthenticated() ? d.uid == request.auth.uid : d.uid == null);
+    }
+    match /orders/{code} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create: if isValidOrder(request.resource.data, code)
+        && (commandeClient(request.resource.data) || (isAdmin() && request.resource.data.uid == null));
+      // après l'envoi, seul le statut change, et seulement par le gérant
+      allow update: if isAdmin() && isValidOrder(request.resource.data, code)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+    function isValidNote(d) {
+      return d.keys().hasAll(['text', 'updatedAt']) && d.keys().hasOnly(['text', 'updatedAt'])
+        && texte(d.text, 0, 5000) && maintenant(d.updatedAt);
+    }
+    match /orderNotes/{code} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidNote(request.resource.data);
+    }
+
+    // ---------- Gérants ----------
+    // Chacun peut savoir s'il est gérant ; personne ne peut le devenir depuis le site.
+    match /admins/{userId} {
+      allow get: if isOwner(userId);
+      allow list, write: if false;
+    }
+
+    // tout le reste est fermé
+    match /{document=**} { allow read, write: if false; }
+  }
+}

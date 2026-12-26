@@ -1,5 +1,5 @@
 // Parcours d'un client et du gérant, joués dans un vrai navigateur sur le site construit (dist/).
-// Usage : npm run build puis node tools/parcours.mjs [--only=accueil,telephone,…]
+// Usage : npm run build puis npm run parcours [-- --only=accueil,telephone,…] (lance les émulateurs Firebase, Java nécessaire)
 // Le numéro WhatsApp est fictif et n'existe que dans un brouillon d'aperçu ; aucun message n'est envoyé.
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -13,16 +13,31 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), D
 fs.mkdirSync(OUT, { recursive: true });
 const only = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const PORT = 9000 + Math.floor(Math.random() * 300), server = await serve(DIST, PORT, "127.0.0.1", "/zarkech/"), B = `http://127.0.0.1:${PORT}/zarkech/`;
-const browser = await chromium.launch({ headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM || undefined, args: process.platform === "win32" ? ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const DESK = { viewport: { width: 1440, height: 900 }, serviceWorkers: "block" }, PHONE = { ...devices["Pixel 7"], serviceWorkers: "block" };
 let bad = 0;
+
+// ---------- Base de données d'essai (émulateurs) : rien ne touche au vrai projet ----------
+const PROJET = "zarkesh-67d38", AUTH = "http://127.0.0.1:9099", BASE = `http://127.0.0.1:8085/v1/projects/${PROJET}/databases/(default)/documents`, GERANT = { email: "gerant@exemple.tn", password: "gerant-2026" };
+const admin = (u, body, method = "POST") => fetch(u, { method, headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(`${u} : ${r.status}`); return r.json(); });
+await Promise.all([fetch(`${AUTH}/emulator/v1/projects/${PROJET}/accounts`, { method: "DELETE" }), fetch(`${BASE.replace("/v1/", "/emulator/v1/")}`, { method: "DELETE" })])
+  .catch(() => { console.error("Les émulateurs Firebase ne répondent pas : lancez « npm run parcours »."); process.exit(1); });
+const { localId } = await admin(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJET}/accounts`, { ...GERANT, emailVerified: true });
+await admin(`${BASE}/admins?documentId=${localId}`, { fields: { nom: { stringValue: "Gérant" } } });
+/** Attend qu'une commande soit dans la base */
+const enBase = async (code) => { for (let i = 0; i < 50; i++) { if ((await fetch(`${BASE}/orders/${code}`, { headers: { Authorization: "Bearer owner" } })).ok) return true; await new Promise((r) => setTimeout(r, 200)); } return false; };
+/** Connecte le gérant à l'administration */
+const connecterGerant = async (page) => { await page.locator("#l-email").fill(GERANT.email); await page.locator("#l-mdp").fill(GERANT.password); await page.locator("[data-login] [type=submit]").click(); await page.locator("body[data-gerant]").waitFor(); };
 
 async function run(name, opts, fn) {
   if (only.length && !only.includes(name)) return;
   const lines = [], errors = [], ctx = await browser.newContext(opts), page = await ctx.newPage();
+  await ctx.addInitScript(() => localStorage.setItem("zk-emulateurs", "1"));
+  // SDK de l'administration : les mêmes fichiers que le CDN, pris dans node_modules
+  await ctx.route("https://www.gstatic.com/firebasejs/*/*.js", (r) => r.fulfill({ path: path.join(ROOT, "node_modules/firebase", path.basename(new URL(r.request().url()).pathname)), contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" } }));
   page.setDefaultTimeout(25000);
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error" && !/status of 404|ERR_INTERNET|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !/status of (404|400|501)|ERR_INTERNET|ERR_FAILED|ERR_TUNNEL/.test(m.text())) errors.push(m.text()); });
   const ok = (t, c, extra = "") => { if (!c) bad++; lines.push(`  ${c ? "✓" : "✗"} ${t}${extra ? ` (${extra})` : ""}`); };
   try { await fn({ page, ok, ctx }); } catch (e) { bad++; lines.push(`  ✗ interrompu : ${e.message.split("\n")[0]}`); await page.screenshot({ path: path.join(OUT, `echec-${name}.png`) }).catch(() => {}); }
   ok("aucune erreur dans la page", !errors.length, errors.slice(0, 2).join(" / "));
@@ -116,7 +131,7 @@ await Promise.all([
     ok("barre d'achat après défilement", await page.locator(".barre-achat.off").count() === 0 && bar.y + bar.height <= page.viewportSize().height - 55);
     await page.locator(".tabbar a", { hasText: "Panier" }).click(); await page.waitForURL("**/panier");
     ok("l'article est dans le panier", (await page.textContent(".articles")).includes("Table basse Carthage"));
-    ok("sans coordonnées, le panier le dit", (await page.textContent(".resume")).includes("ouvre bientôt"));
+    ok("sans WhatsApp ni e-mail, la commande en ligne reste possible", await page.locator('[data-send="site"]').isVisible() && await page.locator('[data-send="whatsapp"]').count() === 0);
     await page.evaluate(([c, s]) => { localStorage.setItem("zk-draft-catalogue", c); localStorage.setItem("zk-draft-settings", s); }, [catalogue, fictif]);
     await go(page, "panier?apercu=1");
     ok("bandeau d'aperçu", await page.locator(".apercu").waitFor({ timeout: 15000 }).then(() => true, () => false));
@@ -132,8 +147,10 @@ await Promise.all([
     await page.screenshot({ path: path.join(OUT, "commande-mobile.png"), fullPage: true });
     await page.getByRole("button", { name: /vider le panier/ }).click();
     ok("panier vidé", await page.locator(".tabbar .badge").count() === 0);
-    await go(page, "admin/index.html#commandes");
-    await page.fill("[data-paste]", texte); await page.click('[data-act="import-order"]'); await page.waitForTimeout(500);
+    ok("la commande WhatsApp est aussi dans la base", await enBase(texte.match(/ZK-\d{6}-[A-Z0-9]{4}/)[0]));
+    await go(page, "admin/index.html#commandes"); await connecterGerant(page);
+    ok("et dans la liste de l'administration", await page.getByRole("link", { name: texte.match(/ZK-\d{6}-[A-Z0-9]{4}/)[0] }).waitFor().then(() => true));
+    await page.fill("[data-paste]", texte.replace(/ZK-\d{6}-[A-Z0-9]{4}/, "ZK-261225-COP2")); await page.click('[data-act="import-order"]'); await page.waitForURL("**#commande/ZK-261225-COP2");
     ok("l'administration relit la commande", (await page.textContent("[data-main]")).includes("Client Test"));
   }),
 
@@ -226,35 +243,75 @@ await Promise.all([
     ok("ni rotation automatique de la 3D", !(await p4.locator("model-viewer").evaluate((m) => m.hasAttribute("auto-rotate"))));
   }),
 
-  // compte client gardé sur l'appareil : créer, se déconnecter, se connecter, retrouver ses coordonnées au panier, supprimer
-  run("compte", PHONE, async ({ page, ok }) => {
-    const f = (n) => page.locator(`#f-${n}`), bonjour = () => page.getByRole("heading", { name: "Bonjour Sami Ben Ali" }).waitFor();
+  // compte client : créer, se déconnecter, se connecter, commander, suivre sa commande, supprimer
+  run("compte", PHONE, async ({ page, ok, ctx }) => {
+    const f = (n) => page.locator(`#f-${n}`), bonjour = () => page.getByRole("heading", { name: "Bonjour Sami Ben Ali" }).waitFor(), onglet = (n) => page.getByRole("tab", { name: n });
     // l'icône du compte, sans texte, juste à gauche du menu
     await go(page, "");
     const ic = page.locator('.top-actions a[href$="/compte"]'), [a, m] = [await ic.boundingBox(), await page.getByRole("button", { name: "Menu" }).boundingBox()];
     ok("icône du compte à côté du menu, sans texte", !(await ic.textContent()).trim() && Math.abs(a.x + a.width - m.x) < 2 && a.y === m.y);
-    await ic.click(); await page.waitForURL("**/compte");
-    ok("sans compte, la page propose d'en créer un", (await page.getByRole("tab", { name: "Créer un compte" }).getAttribute("aria-selected")) === "true");
+    await page.evaluate(() => { localStorage.setItem("zk-fav", '["table-hammamet"]'); localStorage.setItem("zk-comptes", '[{"id":"ancien","empreinte":"x"}]'); });
+    await page.reload(); await ic.click(); await page.waitForURL("**/compte");
+    await onglet("Créer un compte").waitFor();
+    ok("trois façons de se connecter", await page.getByRole("button", { name: "Continuer avec Google" }).isVisible() && await page.getByRole("button", { name: "Continuer avec mon téléphone" }).isVisible() && await f("email").isVisible());
+    ok("l'ancien mot de passe gardé sur l'appareil est effacé", (await page.evaluate(() => localStorage.getItem("zk-comptes"))) === null);
+    await page.screenshot({ path: path.join(OUT, "compte-connexion.png"), fullPage: true });
+    await onglet("Créer un compte").click();
     await page.getByRole("button", { name: "Créer mon compte" }).click();
-    ok("les champs manquants sont signalés", (await page.locator(".error").count()) === 3 && (await page.evaluate(() => document.activeElement.name)) === "name");
+    ok("les champs manquants sont signalés", (await page.locator(".error").count()) === 4 && (await page.evaluate(() => document.activeElement.name)) === "name");
     await f("name").fill("Sami Ben Ali"); await f("phone").fill("+216 20 000 000"); await f("email").fill("sami@exemple.tn"); await f("city").fill("Sfax"); await f("password").fill("verre-2026");
     await page.getByRole("button", { name: "Créer mon compte" }).click(); await bonjour();
     ok("créer un compte", true);
-    ok("le mot de passe n'est pas gardé en clair", !(await page.evaluate(() => localStorage.getItem("zk-comptes"))).includes("verre-2026"));
-    await page.getByRole("button", { name: "Se déconnecter" }).click();
-    ok("se déconnecter", (await page.getByRole("tab", { name: "Se connecter" }).getAttribute("aria-selected")) === "true" && !(await page.evaluate(() => localStorage.getItem("zk-customer"))));
-    await f("identifiant").fill("20000000"); await f("password").fill("pas-le-bon");
-    await page.getByRole("button", { name: "Se connecter", exact: true }).click(); await page.getByText("Mot de passe incorrect.").waitFor();
+    ok("le mot de passe n'est pas gardé sur l'appareil", !(await page.evaluate(() => JSON.stringify(localStorage))).includes("verre-2026"));
+    await page.getByRole("button", { name: "Se déconnecter" }).click(); await onglet("Se connecter").waitFor();
+    ok("se déconnecter vide les coordonnées et les favoris de l'appareil", await page.evaluate(() => !localStorage.getItem("zk-customer") && !localStorage.getItem("zk-profil") && localStorage.getItem("zk-fav") === "[]"));
+    await f("email").fill("sami@exemple.tn"); await page.getByRole("button", { name: "Mot de passe oublié ?" }).click(); await page.getByText("un e-mail vient de partir").waitFor();
+    ok("mot de passe oublié", true);
+    await f("password").fill("pas-le-bon"); await page.locator("form [type=submit]").click(); await page.getByText("E-mail ou mot de passe incorrect.").waitFor();
     ok("un mauvais mot de passe est refusé", true);
-    await f("password").fill("verre-2026"); await page.getByRole("button", { name: "Se connecter", exact: true }).click(); await bonjour();
-    ok("se connecter avec son numéro", true);
+    await f("password").fill("verre-2026"); await page.locator("form [type=submit]").click(); await bonjour();
+    ok("se connecter retrouve les favoris", (await page.evaluate(() => localStorage.getItem("zk-fav"))) === '["table-hammamet"]');
+    await page.reload(); await bonjour(); await page.getByText("apparaîtront ici").waitFor();
+    ok("rester connecté", true);
+    await f("city").fill("Tunis"); await page.getByRole("button", { name: "Enregistrer" }).click(); await page.getByText("Coordonnées enregistrées").waitFor();
     await go(page, "produit/porte-battante"); await page.locator(".achat-actions .btn-primary").click();
     await go(page, "panier");
-    ok("le panier reprend ses coordonnées", (await f("name").inputValue()) === "Sami Ben Ali" && (await f("city").inputValue()) === "Sfax");
-    await go(page, "compte");
+    ok("le panier reprend ses coordonnées", (await f("name").inputValue()) === "Sami Ben Ali" && (await f("city").inputValue()) === "Tunis");
+    await page.click('[data-send="site"]'); await page.getByText("Votre commande est transmise").waitFor();
+    const code = (await page.textContent(".merci .code")).trim();
+    ok("envoyer la commande en ligne", /^ZK-/.test(code), code);
+    await page.screenshot({ path: path.join(OUT, "commande-en-ligne.png"), fullPage: true });
+    // le gérant, sur un autre appareil, change le statut ; le client le voit sans recharger
+    await go(page, "compte"); await page.getByText(`${code}`).waitFor();
+    ok("la commande est dans le compte", (await page.textContent(".espace-cote")).includes("Reçue"));
+    const g = await ctx.browser().newContext(DESK), pg = await g.newPage(); pg.setDefaultTimeout(25000);
+    await g.addInitScript(() => localStorage.setItem("zk-emulateurs", "1"));
+    await g.route("https://www.gstatic.com/firebasejs/*/*.js", (r) => r.fulfill({ path: path.join(ROOT, "node_modules/firebase", path.basename(new URL(r.request().url()).pathname)), contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" } }));
+    await go(pg, `admin/index.html#commande/${code}`); await connecterGerant(pg);
+    await pg.locator("[data-order-status]").selectOption("production"); await pg.getByText("Statut enregistré").waitFor();
+    await pg.locator("[data-order-notes]:enabled").fill("Acompte reçu"); await pg.locator("h1").click(); await pg.getByText("Note enregistrée").waitFor();
+    await pg.screenshot({ path: path.join(OUT, "admin-commande.png"), fullPage: true });
+    await page.locator(".espace-cote").getByText("En impression").waitFor();
+    ok("le client voit le nouveau statut en direct", !(await page.textContent("body")).includes("Acompte"));
+    await page.screenshot({ path: path.join(OUT, "compte-espace.png"), fullPage: true });
+    await pg.locator("[data-nav] a", { hasText: "Clients" }).click(); await pg.getByText("sami@exemple.tn").waitFor();
+    ok("le gérant voit ses clients", (await pg.textContent("[data-main]")).includes("Tunis"));
+    await g.close();
     page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Supprimer mon compte de cet appareil" }).click(); await page.getByRole("tab", { name: "Créer un compte" }).waitFor();
-    ok("supprimer son compte", (await page.evaluate(() => JSON.parse(localStorage.getItem("zk-comptes") || "[]").length)) === 0);
+    await page.getByRole("button", { name: "Supprimer mon compte" }).click(); await onglet("Créer un compte").waitFor();
+    ok("supprimer son compte", (await page.evaluate(() => localStorage.getItem("zk-profil"))) === null);
+  }),
+
+  run("telephone-sms", PHONE, async ({ page, ok }) => {
+    const f = (n) => page.locator(`#f-${n}`);
+    await go(page, "compte"); await page.getByRole("button", { name: "Continuer avec mon téléphone" }).click();
+    await f("numero").fill("22 333 444"); await page.getByRole("button", { name: "Recevoir le code" }).click(); await f("code").waitFor();
+    const { verificationCodes } = await (await fetch(`${AUTH}/emulator/v1/projects/${PROJET}/verificationCodes`)).json(), sms = verificationCodes.find((c) => c.phoneNumber === "+21622333444");
+    ok("un numéro tunisien reçoit son code", !!sms);
+    await f("code").fill(sms.code === "000000" ? "111111" : "000000"); await page.getByRole("button", { name: "Valider le code" }).click(); await page.getByText("Ce code n'est pas le bon.").waitFor();
+    ok("un mauvais code est refusé", true);
+    await f("code").fill(sms.code); await page.getByRole("button", { name: "Valider le code" }).click(); await page.getByRole("button", { name: "Se déconnecter" }).waitFor();
+    ok("connecté par téléphone", (await f("phone").inputValue()) === "+21622333444");
   }),
 
   // « Votre image » est retirée du site (22 décembre 2026) : il ne doit en rester aucune trace
@@ -301,8 +358,10 @@ await Promise.all([
     await page.click('[data-send="whatsapp"]'); await page.waitForSelector(".merci");
     const texte = decodeURIComponent((await page.evaluate(() => window.__lien)).split("text=")[1] || "");
     ok("le message de commande n'a pas de ligne « Motif »", texte.includes(`1) ${nom}`) && texte.includes("Taille : 70 × 98 cm") && !texte.includes("Motif"));
-    await go(page, "admin/index.html#commandes");
-    await page.fill("[data-paste]", texte); await page.click('[data-act="import-order"]'); await page.waitForTimeout(500);
+    ok("la commande WhatsApp est aussi dans la base", await enBase(texte.match(/ZK-\d{6}-[A-Z0-9]{4}/)[0]));
+    await go(page, "admin/index.html#commandes"); await connecterGerant(page);
+    ok("et dans la liste de l'administration", await page.getByRole("link", { name: texte.match(/ZK-\d{6}-[A-Z0-9]{4}/)[0] }).waitFor().then(() => true));
+    await page.fill("[data-paste]", texte.replace(/ZK-\d{6}-[A-Z0-9]{4}/, "ZK-261225-COP3")); await page.click('[data-act="import-order"]'); await page.waitForURL("**#commande/ZK-261225-COP3");
     const relue = await page.textContent("[data-main]");
     ok("l'administration relit la commande", relue.includes(nom) && relue.includes("70 × 98 cm"));
     await go(page, "admin/index.html#motifs"); await page.locator(".motif-card").first().waitFor();
@@ -363,14 +422,16 @@ await Promise.all([
     await page.click('[data-send="whatsapp"]'); await page.waitForSelector(".merci");
     const texte = decodeURIComponent((await page.evaluate(() => window.__lien)).split("text=")[1] || "");
     ok("le message de commande donne la finition", texte.includes(nom) && texte.includes("Finition : Léopard transparent") && !texte.includes("Motif"));
-    await go(page, "admin/index.html#commandes");
-    await page.fill("[data-paste]", texte); await page.click('[data-act="import-order"]'); await page.waitForTimeout(500);
+    ok("la commande WhatsApp est aussi dans la base", await enBase(texte.match(/ZK-\d{6}-[A-Z0-9]{4}/)[0]));
+    await go(page, "admin/index.html#commandes"); await connecterGerant(page);
+    ok("et dans la liste de l'administration", await page.getByRole("link", { name: texte.match(/ZK-\d{6}-[A-Z0-9]{4}/)[0] }).waitFor().then(() => true));
+    await page.fill("[data-paste]", texte.replace(/ZK-\d{6}-[A-Z0-9]{4}/, "ZK-261225-COP4")); await page.click('[data-act="import-order"]'); await page.waitForURL("**#commande/ZK-261225-COP4");
     const relue = await page.textContent("[data-main]");
     ok("l'administration relit la commande", relue.includes(nom) && relue.includes("Léopard transparent"));
   }),
 
   run("administration", DESK, async ({ page, ok }) => {
-    await go(page, "admin/index.html#produit/table-basse-carthage");
+    await go(page, "admin/index.html#produit/table-basse-carthage"); await connecterGerant(page);
     await page.locator('[data-size-i="1"] [data-sk="price"]').fill("450"); await page.waitForTimeout(500);
     await go(page, "produit.html?p=table-basse-carthage&apercu=1"); await page.waitForURL("**/produit/table-basse-carthage**");
     ok("ancienne adresse redirigée", true);
@@ -403,6 +464,38 @@ await Promise.all([
     console.log(["referencement", ...lines].join("\n"));
   })(),
 ]);
+
+// en dernier, car il change le catalogue. Le gérant : accès réservé, première publication, prix et photo en ligne aussitôt
+await run("gerant", DESK, async ({ page, ok, ctx }) => {
+  await go(page, "admin/index.html"); await page.locator("#l-email").waitFor();
+  ok("l'administration demande une connexion", await page.locator("[data-nav] a").count() === 0);
+  await admin(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJET}/accounts`, { email: "curieux@exemple.tn", password: "curieux-2026" });
+  await page.locator("#l-email").fill("curieux@exemple.tn"); await page.locator("#l-mdp").fill("curieux-2026"); await page.locator("[data-login] [type=submit]").click(); await page.locator("[data-uid]").waitFor();
+  ok("un autre compte n'entre pas", await page.locator("[data-nav] a").count() === 0);
+  await page.screenshot({ path: path.join(OUT, "admin-acces.png") });
+  await page.locator("[data-sortir]").click(); await page.locator("#l-email").waitFor(); await connecterGerant(page);
+  await page.screenshot({ path: path.join(OUT, "admin-tableau.png"), fullPage: true });
+  await page.goto(`${B}admin/index.html#publier`); await page.locator('[data-act="publier"]:enabled').click(); await page.locator("[data-status]", { hasText: "Identique" }).waitFor();
+  ok("première publication", (await page.textContent("[data-status]")).includes("Identique"));
+  await page.reload(); await page.locator("body[data-gerant]").waitFor();
+  ok("relu depuis la base, rien n'a changé", (await page.textContent("[data-status]")).includes("Identique"));
+  await page.goto(`${B}admin/index.html#produit/porte-battante`); await page.locator('[data-sk="price"]').first().fill("1250,5");
+  const choix = page.waitForEvent("filechooser"); await page.locator('[data-act="add-photo"]').click();
+  await (await choix).setFiles(path.join(ROOT, "tools/photo/fonds/turban-dore.jpg")); await page.locator(".photos img").waitFor();
+  await page.goto(`${B}admin/index.html#produit/table-hammamet`); await page.locator('[data-k="visible"]').uncheck();
+  await page.goto(`${B}admin/index.html#publier`); await page.locator('[data-act="publier"]:enabled').click(); await page.locator("[data-status]", { hasText: "Identique" }).waitFor();
+  await page.screenshot({ path: path.join(OUT, "admin-publier.png"), fullPage: true });
+  const client = await ctx.newPage(); await go(client, `produit/porte-battante?t=${JSON.parse(catalogue).products.find((p) => p.id === "porte-battante").sizes[0].id}`); await client.getByText(/1\s250,5/).first().waitFor();
+  ok("le nouveau prix est sur le site", true);
+  ok("la photo ajoutée est sur le site", await client.locator('.pellicule img[src^="blob:"], .galerie img[src^="blob:"], img[src^="blob:"]').first().waitFor({ state: "attached" }).then(() => true));
+  const { fields } = await (await fetch(`${BASE}/site/catalogue`)).json();
+  ok("un produit masqué n'est pas envoyé au site", !fields.json.stringValue.includes('"table-hammamet"') && fields.version.integerValue === "2");
+  // remettre en place pour les autres parcours, qui comptent les produits
+  await page.goto(`${B}admin/index.html#produit/table-hammamet`); await page.locator('[data-k="visible"]').check();
+  await page.goto(`${B}admin/index.html#produit/porte-battante`); await page.locator('[data-sk="price"]').first().fill(""); await page.locator('[data-act="del-photo"]').click();
+  await page.goto(`${B}admin/index.html#publier`); await page.locator('[data-act="publier"]:enabled').click(); await page.locator("[data-status]", { hasText: "Identique" }).waitFor();
+  ok("retour à l'état de départ", (await page.textContent("[data-status]")).includes("Identique"));
+});
 await browser.close();
 server.close();
 console.log(bad ? `${bad} point(s) à corriger` : "Tous les parcours passent");

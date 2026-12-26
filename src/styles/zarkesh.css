@@ -708,6 +708,10 @@ html.avec-ouverture { overflow: hidden; scrollbar-gutter: stable; }
   .espace-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .espace-carte { padding: 32px; }
 }
+.connexions { display: grid; gap: 10px; }
+.connexions .btn { gap: 10px; background: var(--blanc); }
+.ou { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--acier); }
+.ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--carte-2); }
 .mdp { position: relative; }
 .mdp .input { padding-right: 104px; }
 .mdp-voir { position: absolute; top: 50%; right: 6px; translate: 0 -50%; min-height: 38px; padding: 0 14px; border: 0; border-radius: var(--rond); background: none; font-size: 14px; font-weight: 500; color: var(--verre); }

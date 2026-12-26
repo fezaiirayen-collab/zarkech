@@ -17,6 +17,7 @@
     "facebook": ""
   },
   "ordering": {
+    "online": true,
     "whatsapp": true,
     "email": true,
     "endpoint": "",

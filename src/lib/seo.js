@@ -23,7 +23,7 @@ const PAGES = {
   "/conseils": ["Bien mesurer avant de commander", "Comment mesurer une douche, une porte ou un mur avant de commander un verre sur mesure."],
   "/savoir-faire": ["Impression sur verre et entretien", "Comment le motif est imprimé sur le verre, comment l'entretenir, comment se passent la commande, le retrait et la livraison."],
   "/contact": ["Contact", "Une question sur un motif, une mesure ou un produit sur mesure ? Écrivez à Zarkesh."],
-  "/favoris": ["Favoris", "Vos produits préférés, gardés sur cet appareil.", true],
+  "/favoris": ["Favoris", "Vos produits préférés.", true],
   "/panier": ["Panier", "Votre sélection et l'envoi de la commande.", true],
   "/compte": ["Mon compte", "Connectez-vous ou créez votre compte : vos coordonnées remplissent vos commandes.", true],
   "/mentions-legales": ["Mentions légales", "Éditeur, hébergement, données personnelles et crédits du site Zarkesh."],

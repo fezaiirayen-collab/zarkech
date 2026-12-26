@@ -1,4 +1,4 @@
-// Panier et commande : récapitulatif complet envoyé sur WhatsApp, par e-mail ou vers un formulaire en ligne.
+// Panier et commande : enregistrée dans la base de données, et au choix envoyée sur WhatsApp, par e-mail ou vers un formulaire en ligne.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Field, Icon, Stepper } from "../components/ui.jsx";
@@ -6,6 +6,8 @@ import { product, categories, cardImage, service, settings, formatPrice, product
 import { cartKey, setQty, removeLine, clearCart, saveOrder, orders, toggleFavorite } from "../lib/store.js";
 import { totals, orderCode, orderText, whatsappLink, mailLink, postOrder, channels } from "../lib/order.js";
 import { compteActif, mettreAJour } from "../lib/compte.js";
+import { enregistrerCommande, MAX_ARTICLES } from "../lib/commandes.js";
+import { firebase, messageErreur } from "../lib/firebase.js";
 import { getImage } from "../lib/perso.js";
 import { toast } from "../lib/ui.js";
 import { useCart, useCompte, useFavorites } from "../hooks.js";
@@ -16,11 +18,17 @@ const s = (n) => (n > 1 ? "s" : "");
 
 export default function Cart() {
   const lines = useCart().filter((l) => product(l.product)), favs = useFavorites();
-  const { det, known, sum, count } = totals(lines), ch = channels(), any = ch.whatsapp || ch.email || ch.endpoint, moi = useCompte();
+  const { det, known, sum, count } = totals(lines), ch = channels(), any = ch.site || ch.whatsapp || ch.email || ch.endpoint, moi = useCompte();
   const passees = orders().filter((o) => (o.compte || null) === (moi?.id || null));
   const [thumbs, setThumbs] = useState({}), [sent, setSent] = useState(null), [errors, setErrors] = useState({}), [busy, setBusy] = useState(false);
   const rec = [service("pickup") && { id: "pickup", ...service("pickup") }, service("delivery") && { id: "delivery", ...service("delivery") }].filter(Boolean), saved = useRef(readCustomer()).current;
   const [reception, setReception] = useState(saved.reception && rec.some((r) => r.id === saved.reception) ? saved.reception : rec[0]?.id || ""), delivery = reception === "delivery", form = useRef(null);
+
+  const envoi = useRef(null); // envoi en cours ou resté sans réponse : le même contenu garde son code et ne part pas deux fois
+
+  // SDK chargé d'avance : au moment d'ouvrir WhatsApp, la commande part tout de suite, avant que le téléphone ne mette la page en veille
+  const pret = ch.site && lines.length > 0;
+  useEffect(() => { if (pret) firebase().catch(() => {}); }, [pret]);
 
   const persoKey = lines.map((l) => l.perso || "").join();
   useEffect(() => {
@@ -32,7 +40,7 @@ export default function Cart() {
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    const channel = e.nativeEvent.submitter?.dataset.send || (ch.endpoint ? "endpoint" : ch.whatsapp ? "whatsapp" : "email"), f = Object.fromEntries(new FormData(form.current)), err = {};
+    const channel = e.nativeEvent.submitter?.dataset.send || (ch.site ? "site" : ch.endpoint ? "endpoint" : ch.whatsapp ? "whatsapp" : "email"), f = Object.fromEntries(new FormData(form.current)), err = {};
     if ((f.name || "").trim().length < 2) err.name = "Indiquez votre nom.";
     if ((f.phone || "").replace(/[^\d]/g, "").length < 8) err.phone = "Indiquez un numéro complet, 8 chiffres au moins.";
     if (!(f.city || "").trim()) err.city = "Indiquez votre ville.";
@@ -43,8 +51,25 @@ export default function Cart() {
     const r = rec.find((x) => x.id === reception), customer = { name: f.name.trim(), phone: f.phone.trim(), city: f.city.trim(), address: delivery ? (f.address || "").trim() : "", email: (f.email || "").trim(), message: (f.message || "").trim(), reception };
     try { localStorage.setItem(CUSTOMER, JSON.stringify({ ...customer, message: "" })); } catch { /* stockage bloqué */ }
     // connecté : le compte garde les coordonnées de cette commande (l'adresse seulement en livraison)
-    if (compteActif()) try { mettreAJour({ name: customer.name, phone: customer.phone, city: customer.city, email: customer.email, reception, ...(delivery ? { address: customer.address } : {}) }); } catch { /* numéro pris par un autre compte : la commande part quand même */ }
-    const code = orderCode(), text = orderText(code, lines, customer, r ? r.label : "à convenir");
+    if (compteActif()) mettreAJour({ name: customer.name, phone: customer.phone, city: customer.city, email: customer.email, reception, ...(delivery ? { address: customer.address } : {}) }).catch(() => {}); // la commande part quand même
+    const libelle = r ? r.label : "à convenir";
+    if (channel === "site") {
+      if (lines.length > MAX_ARTICLES) { toast(`Une commande compte ${MAX_ARTICLES} articles différents au plus. Envoyez le reste dans une seconde commande.`); return; }
+      const cle = JSON.stringify([customer, lines]);
+      if (envoi.current?.cle !== cle) {
+        const c = orderCode(), moi = { cle, code: c, p: enregistrerCommande({ code: c, channel, customer, reception: libelle, lines }) };
+        envoi.current = moi;
+        moi.p.catch(() => { if (envoi.current === moi) envoi.current = null; }); // refusée ou réseau coupé : le prochain essai repart de zéro
+      }
+      const envoye = envoi.current;
+      setBusy(true);
+      try {
+        await Promise.race([envoye.p, new Promise((_, non) => setTimeout(() => non(new Error("Pas encore de réponse. Gardez la page ouverte et réessayez : la commande ne partira pas deux fois.")), 15000))]);
+      } catch (x) { toast(`La commande n'est pas partie. ${messageErreur(x)}`); return; } finally { setBusy(false); }
+      envoi.current = null;
+      return termine(envoye.code, "site", null);
+    }
+    const code = orderCode(), text = orderText(code, lines, customer, libelle);
     let again = null;
     if (channel === "endpoint") {
       setBusy(true);
@@ -54,8 +79,13 @@ export default function Cart() {
       if (!again) { toast("Ce moyen d'envoi n'est pas configuré."); return; }
       if (channel === "whatsapp") window.open(again, "_blank", "noopener"); else location.href = again;
     }
+    // le gérant la retrouve aussi dans l'administration ; le message reste la commande si la base ne répond pas
+    if (ch.site && lines.length <= MAX_ARTICLES) enregistrerCommande({ code, channel: channel === "email" ? "email" : channel === "whatsapp" ? "whatsapp" : "site", customer, reception: libelle, lines }).catch(() => {});
+    return termine(code, channel, again);
+  };
+  const termine = async (code, channel, again) => {
     const persos = (await Promise.all(lines.filter((l) => l.perso).map((l) => getImage(l.perso)))).filter(Boolean);
-    saveOrder({ code, compte: compteActif()?.id || null, date: Date.now(), channel: channel === "endpoint" ? "formulaire" : channel === "whatsapp" ? "WhatsApp" : "e-mail", items: det.map((d, i) => `${lines[i].qty} × ${d.p.name} (${d.detail})`) });
+    saveOrder({ code, compte: compteActif()?.id || null, date: Date.now(), channel: channel === "site" ? "en ligne" : channel === "endpoint" ? "formulaire" : channel === "whatsapp" ? "WhatsApp" : "e-mail", items: det.map((d, i) => `${lines[i].qty} × ${d.p.name} (${d.detail})`) });
     setSent({ code, channel, again, persos });
     window.scrollTo({ top: 0 });
   };
@@ -66,9 +96,9 @@ export default function Cart() {
       <header className="page-head" style={{ marginBottom: 24 }}><h1 className="t-h1">Panier</h1>{count > 0 && !sent && <p className="muted num">{count} article{s(count)}</p>}</header>
       {sent ? (
         <div className="merci" role="status">
-          <h2 className="t-h2">{sent.channel === "endpoint" ? "Votre commande est transmise" : "Votre message est prêt"}</h2>
+          <h2 className="t-h2">{["site", "endpoint"].includes(sent.channel) ? "Votre commande est transmise" : "Votre message est prêt"}</h2>
           <p className="code num">{sent.code}</p>
-          <p className="measure">{sent.channel === "endpoint" ? "" : `Il s'est ouvert dans ${sent.channel === "whatsapp" ? "WhatsApp" : "votre messagerie"}. Envoyez-le pour que nous recevions la commande. `}{settings().ordering?.note}</p>
+          <p className="measure">{["site", "endpoint"].includes(sent.channel) ? "" : `Il s'est ouvert dans ${sent.channel === "whatsapp" ? "WhatsApp" : "votre messagerie"}. Envoyez-le pour que nous recevions la commande. `}{settings().ordering?.note}</p>
           {sent.persos.length > 0 && <div className="notice" style={{ background: "var(--blanc)" }}><Icon name="image" /><span>Joignez votre image dans la conversation. {sent.persos.map((x) => <a key={x.id} href={x.url} download={`${x.name}.jpg`}>Enregistrer « {x.name} » </a>)}</span></div>}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             <button className="btn btn-ink" type="button" onClick={() => { clearCart(); setSent(null); toast("Panier vidé. Merci !"); }}>Commande envoyée, vider le panier</button>
@@ -137,9 +167,10 @@ export default function Cart() {
             {lines.some((l) => l.perso) && <div className="notice"><Icon name="image" /><span>Envoyez le fichier original de votre image juste après votre message, pour une impression nette.</span></div>}
             <div style={{ display: "grid", gap: 10 }}>
               {any && settings().legal?.terms && <p className="hint">En envoyant la commande, vous acceptez nos <Link to="/conditions-de-vente">conditions de vente</Link>.</p>}
-              {ch.endpoint && <button className="btn btn-ink btn-lg btn-block" type="submit" data-send="endpoint" disabled={busy}>{busy ? "Envoi en cours…" : "Envoyer la commande"}</button>}
-              {ch.whatsapp && <button className={`btn btn-block ${ch.endpoint ? "btn-secondary" : "btn-ink btn-lg"}`} type="submit" data-send="whatsapp"><Icon name="whatsapp" />Envoyer sur WhatsApp</button>}
-              {ch.email && <button className={`btn btn-block ${ch.endpoint || ch.whatsapp ? "btn-secondary" : "btn-ink btn-lg"}`} type="submit" data-send="email"><Icon name="mail" />Envoyer par e-mail</button>}
+              {ch.site && <button className="btn btn-ink btn-lg btn-block" type="submit" data-send="site" disabled={busy}>{busy ? "Envoi en cours…" : "Envoyer la commande"}</button>}
+              {ch.endpoint && !ch.site && <button className="btn btn-ink btn-lg btn-block" type="submit" data-send="endpoint" disabled={busy}>{busy ? "Envoi en cours…" : "Envoyer la commande"}</button>}
+              {ch.whatsapp && <button className={`btn btn-block ${ch.site || ch.endpoint ? "btn-secondary" : "btn-ink btn-lg"}`} type="submit" data-send="whatsapp"><Icon name="whatsapp" />Envoyer sur WhatsApp</button>}
+              {ch.email && <button className={`btn btn-block ${ch.site || ch.endpoint || ch.whatsapp ? "btn-secondary" : "btn-ink btn-lg"}`} type="submit" data-send="email"><Icon name="mail" />Envoyer par e-mail</button>}
               {!any && <><div className="notice"><Icon name="info" /><span>La commande en ligne ouvre bientôt. Copiez le récapitulatif et <Link to="/contact">contactez-nous</Link>.</span></div><button className="btn btn-secondary btn-block" type="button" onClick={copy}>Copier le récapitulatif</button></>}
             </div>
           </form>

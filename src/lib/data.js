@@ -1,7 +1,10 @@
 // Données du site : catalogue, paramètres et inventaire des fichiers générés.
+// Catalogue et paramètres viennent de la base de données (Firestore). Si elle ne répond pas : dernière copie reçue sur cet appareil,
+// sinon les fichiers data/*.json livrés avec le site.
 // En mode aperçu (lancé depuis l'administration), le brouillon enregistré dans ce navigateur remplace les fichiers publiés.
 
 import { typoDeep } from "./typo.js";
+import { photo, photosDe, versionPubliee } from "./base.js";
 
 // racine du site (chemin de base de Vite : / en local, /zarkech/ sur GitHub Pages)
 export const ROOT = new URL(import.meta.env.BASE_URL, location.origin);
@@ -25,11 +28,42 @@ async function getJSON(path) {
   return res.json();
 }
 
+/** Version publiée dans la base, sinon la copie de l'appareil, sinon le fichier livré avec le site */
+async function publie(nom) {
+  const cle = `zk-base-${nom}`, fichier = getJSON(`data/${nom}.json`);
+  fichier.catch(() => {}); // lu seulement si la base ne répond pas
+  try {
+    const v = await versionPubliee(nom);
+    if (v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage plein ou bloqué */ } return v; }
+  } catch {
+    try { const v = JSON.parse(localStorage.getItem(cle)); if (v) return v; } catch { /* copie illisible */ }
+  }
+  return fichier;
+}
+
+/** Photos ajoutées dans l'administration : gardées sur l'appareil après la première lecture (leur nom change avec leur contenu) */
+async function photosPubliees(catalogue, uploads) {
+  const cache = await globalThis.caches?.open("zk-photos").catch(() => null);
+  await Promise.all(photosDe(catalogue).filter((p) => !uploads.has(p)).map(async (p) => {
+    try {
+      const cle = url(p), garde = await cache?.match(cle);
+      let blob = garde && await garde.blob();
+      if (!blob) {
+        const f = await photo(p);
+        if (!f) return;
+        blob = new Blob([f.octets], { type: f.type });
+        await cache?.put(cle, new Response(blob, { headers: { "Content-Type": f.type } })).catch(() => {});
+      }
+      uploads.set(p, URL.createObjectURL(blob));
+    } catch { /* photo indisponible : le reste du site s'affiche */ }
+  }));
+}
+
 export async function loadData() {
   if (state) return state;
   const preview = previewRequested();
   let catalogue, settings, assets;
-  const [c, s, a] = await Promise.allSettled([getJSON("data/catalogue.json"), getJSON("data/settings.json"), getJSON("data/assets.json")]);
+  const [c, s, a] = await Promise.allSettled([publie("catalogue"), publie("settings"), getJSON("data/assets.json")]);
   catalogue = c.status === "fulfilled" ? c.value : { categories: [], motifs: [], products: [] };
   settings = s.status === "fulfilled" ? s.value : {};
   assets = a.status === "fulfilled" ? a.value : { products: {} };
@@ -40,6 +74,7 @@ export async function loadData() {
     } catch { /* brouillon illisible : on garde la version publiée */ }
   }
   const uploads = preview ? await loadUploads() : new Map();
+  await photosPubliees(catalogue, uploads);
   state = { catalogue: typoDeep(catalogue), settings: typoDeep(settings), assets, preview, uploads };
   return state;
 }
